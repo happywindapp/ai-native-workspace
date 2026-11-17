@@ -35,6 +35,18 @@ KHÔNG phải runtime microservices. Đọc `ai-context/project-context.md` đ�
 - **Skill:** skill cá nhân xuyên-project → `~/.claude/skills/`; skill dùng chung đa-AI của project → `ai-context/skills/` (chuẩn mở SKILL.md, junction `.claude/skills/` tạo bởi `scripts/link-shared-skills.ps1`).
 - **Cài tool:** dưới `C:\_devtools\<tool>\`, per-user (không admin).
 - **Orchestration:** khi làm trên downstream target, dùng work-context path của project đó.
+- **Code Quality Gates (BẮT BUỘC):** self-review diff theo checklist trước khi báo "xong"; checklist backend/API; ngã rẽ thiết kế ⇒ hỏi user. Chi tiết: `~/.claude/rules/code-quality-gates.md` + `ai-context/memory/code-quality-gates-self-review-checklist-design-forks.md`.
+- **Giải thích song ngữ:** kỹ thuật/pattern/khái niệm quan trọng ghi `English term (thuật ngữ tiếng Việt)`, chỉ thuật ngữ then chốt. Chi tiết: `ai-context/memory/bilingual-technique-names-in-explanations.md`.
+
+## Plugin ưu tiên (Claude Code)
+
+> Claude tự gọi plugin theo bảng ý định ở `~/.claude/rules/plugin-routing.md` — user không cần gõ lệnh.
+> Máy chưa có file đó hoặc chưa cài plugin tương ứng ⇒ bỏ qua dòng đó, làm như bình thường.
+> Block dưới tự sinh từ `template.config.json` (`services[].stack/tier`) — đừng sửa tay; dòng đặc thù project ghi BÊN DƯỚI block.
+
+<!-- BEGIN gen:plugin-hints -->
+- (chạy `scripts/apply-template.ps1` để sinh)
+<!-- END gen:plugin-hints -->
 
 ## Bản đồ điều hướng
 
@@ -44,3 +56,17 @@ KHÔNG phải runtime microservices. Đọc `ai-context/project-context.md` đ�
 4. `ai-context/memory/` + `MEMORY.md` index — bài học đã rút ra.
 5. `.agent/` — rules + workflows cho Google Antigravity (đọc `AGENTS.md`+`GEMINI.md`+`.agent/`).
 6. `ai-context/skills/` — skills dùng chung mọi AI tool (junction tạo bởi `scripts/link-shared-skills.ps1`).
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues (`happywindapp/ai-native-workspace`, via `gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary (needs-triage / needs-info / ready-for-agent / ready-for-human / wontfix). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context; ADRs live in `docs/decisions/` (NOT `docs/adr/`). See `docs/agents/domain.md`.

@@ -65,7 +65,25 @@ function New-EnvBlock($cfg) {
   foreach ($m in $cfg.messaging) { [void]$sb.AppendLine("| $($m.type) | ``$($m.env)`` |") }
   $sb.ToString().TrimEnd()
 }
-$blocks = @{ 'services-registry' = (New-RegistryBlock $cfg.services); 'env' = (New-EnvBlock $cfg) }
+# ASCII-only output: this file has no BOM, PS 5.1 would garble non-ASCII string literals
+function New-PluginHintsBlock($cfg) {
+  $stacks = (@($cfg.services | ForEach-Object { [string]$_.stack }) + @($cfg.datastores | ForEach-Object { [string]$_.type })) -join ' '
+  $tiers  = @($cfg.services | ForEach-Object { [string]$_.tier })
+  $lsp = @()
+  if ($stacks -match '\bGo\b|Golang')                                        { $lsp += '`gopls-lsp`' }
+  if ($stacks -match 'TypeScript|JavaScript|React|Next|Node|NestJS|Express|Vue|Angular') { $lsp += '`typescript-lsp`' }
+  if ($stacks -match '\.NET|C#|dotnet|ASP\.NET')                              { $lsp += '`csharp-lsp`' }
+  if ($stacks -match 'Python|Django|FastAPI|Flask')                           { $lsp += '`pyright-lsp`' }
+  $lines = @()
+  if ($lsp.Count) { $lines += "LSP auto-diagnostics: $($lsp -join ', ')." }
+  if ($stacks -match '\.NET|C#|SQL ?Server|MSSQL|Azure') { $lines += '.NET / SQL Server / Azure docs -> `microsoft-docs:microsoft-docs`.' }
+  if (@($tiers | Where-Object { $_ -in 'bff','gateway','domain','integration' }).Count) { $lines += 'Backend diff review -> add agent `pr-review-toolkit:silent-failure-hunter`.' }
+  if ($tiers -contains 'integration' -or $tiers -contains 'gateway') { $lines += 'Integration / auth / credential flows -> `claude-security:claude-security`.' }
+  if ($tiers -contains 'frontend') { $lines += 'New UI -> `anthropic-skills:frontend-design`; UI review -> `design:accessibility-review`, `design:ux-copy`.' }
+  if (-not $lines.Count) { $lines += 'Nothing inferred from services[].stack - add project-specific plugins by hand below this block.' }
+  ($lines | ForEach-Object { "- $_" }) -join "`n"
+}
+$blocks = @{ 'services-registry' = (New-RegistryBlock $cfg.services); 'env' = (New-EnvBlock $cfg); 'plugin-hints' = (New-PluginHintsBlock $cfg) }
 
 # ── process *.md files ──
 $skip = @((Join-Path $Root 'README.md'))   # README documents the tokens — never substitute it

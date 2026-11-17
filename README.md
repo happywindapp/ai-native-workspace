@@ -89,6 +89,7 @@ ai-native-workspace/
 |------|-------|---------------|
 | Token dự án | `{{workspace-root}}`, `{{service-a}}`, `{{oms-service}}` | ✅ Thay từ manifest, ✅ `validate-template.ps1` báo lỗi nếu còn sót |
 | Token lúc-dùng | `{{repo}}`, `{{host}}`, `{{tên feature}}` | ❌ Giữ nguyên (điền khi chạy prompt/copy config) |
+| Gợi ý plugin Claude Code | `<!-- BEGIN gen:plugin-hints -->` trong `CLAUDE.md` | ✅ Suy ra từ `services[].stack` + `tier` (LSP, docs, review, security) |
 | Bảng tự sinh | giữa `<!-- BEGIN gen:NAME -->` … `<!-- END -->` | ✅ Sinh lại từ `services`, đừng sửa tay |
 | `templateVersion` | field trong `template.config.json` | ✅ Stamp vào `.template-version` khi apply, không tự thay trong `.md` |
 

@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit(~/.claude/skills/test/**)",
+      "Edit(~/.claude/skills/project-management/**)"
+    ]
+  }
+}

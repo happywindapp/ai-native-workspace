@@ -40,6 +40,9 @@ target/
 .agent/skills/
 .gemini/skills/
 
+# Bản đóng gói skill cá nhân/nội bộ — repo template là PUBLIC, KHÔNG commit
+ai-context/skills-zips/
+
 # Editor / OS
 .DS_Store
 Thumbs.db

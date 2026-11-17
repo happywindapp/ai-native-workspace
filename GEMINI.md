@@ -24,6 +24,7 @@ KHÔNG phải runtime microservices. Đọc `ai-context/project-context.md` đ�
 
 - DB **READ-ONLY** (chỉ SELECT/metadata).
 - KHÔNG tự `git commit`/`git push` — đưa lệnh cho user.
+- **Giải thích song ngữ:** kỹ thuật/pattern/khái niệm quan trọng ghi `English term (thuật ngữ tiếng Việt)`, chỉ thuật ngữ then chốt, lần đầu nhắc. Chi tiết: `ai-context/memory/bilingual-technique-names-in-explanations.md`.
 - PR description theo chuẩn `ai-context/prompts/pr-description.md` (fix bug vs feature mới khác nhau).
 - Skill cá nhân → `~/.claude/skills/`; skill dùng chung project → `ai-context/skills/` (junction `.gemini/skills/`). Cài tool → `C:\_devtools\`.
 

@@ -34,7 +34,8 @@ plugin-name/
 ## 3. MCP connector (`.mcp.json`)
 
 - Khai báo MCP server để agent gọi tool ngoài (Slack, Jira, Figma, PDF viewer...).
-- Hub hiện kết nối: Figma (claude.ai), PDF viewer (plugin) — xem catalog MCP của session.
+- MCP đang kết nối: xem catalog MCP của session (`/mcp` trong Claude Code) — không liệt kê cứng ở đây vì khác nhau theo máy.
+- Plugin Claude Code (nếu máy đã cài) + bảng ý định → plugin: `~/.claude/rules/plugin-routing.md`; gợi ý theo stack ở `CLAUDE.md` mục "Plugin ưu tiên".
 
 ## Chưa áp dụng
 

@@ -40,6 +40,7 @@ KHÔNG phải runtime microservices. Đọc `ai-context/project-context.md` đ�
 ## Ngôn ngữ & phong cách
 
 - Trả lời bằng **tiếng Việt** (giữ nguyên thuật ngữ tiếng Anh, tên file, identifier, log).
+- **Giải thích song ngữ:** kỹ thuật/pattern/khái niệm quan trọng ghi `English term (thuật ngữ tiếng Việt)`, chỉ thuật ngữ then chốt, lần đầu nhắc. Chi tiết: `ai-context/memory/bilingual-technique-names-in-explanations.md`.
 - Giữ đủ dấu tiếng Việt. Sacrifice grammar for concision trong report.
 
 ## Bản đồ điều hướng

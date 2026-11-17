@@ -17,4 +17,15 @@
 
 ## Mục lục
 
-_(liệt kê các bài học khi có)_
+- [bilingual-technique-names-in-explanations.md](bilingual-technique-names-in-explanations.md) —
+  **bắt buộc mọi AI khi giải thích:** kỹ thuật/pattern/khái niệm quan trọng ghi song ngữ `English term (thuật ngữ tiếng Việt)`; chỉ thuật ngữ then chốt, lần đầu nhắc. Bản Claude: `~/.claude/CLAUDE.md`
+
+- [code-quality-gates-self-review-checklist-design-forks.md](code-quality-gates-self-review-checklist-design-forks.md) —
+  **bắt buộc mọi AI, mọi task code:** self-review diff theo checklist trước khi báo "xong"; checklist backend/API
+  (scale/paging DB, che lỗi, không trả entity, tên = cột domain, Validate() ở request DTO + guard nil ở usecase, tách DDL/backfill, index);
+  ngã rẽ thiết kế ⇒ hỏi user; review PR theo mục D. Bản Claude: `~/.claude/rules/code-quality-gates.md`
+
+- [scaffold-robocopy-copies-skill-junctions.md](scaffold-robocopy-copies-skill-junctions.md) — robocopy cần `/XJ` khi copy template
+
+- [claude-code-plugins-auto-routing.md](claude-code-plugins-auto-routing.md) — chỉ Claude Code: plugin tự chọn theo ý định
+  (`~/.claude/rules/plugin-routing.md` + block `gen:plugin-hints` trong `CLAUDE.md`); đọc source plugin cộng đồng; hookify không global
