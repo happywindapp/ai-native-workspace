@@ -45,4 +45,5 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 
 - [scaffold-robocopy-copies-skill-junctions.md](scaffold-robocopy-copies-skill-junctions.md) — `all` · sự cố khi sao chép layout dùng junction cũ
 - [agent-discovery-stops-at-repo-root.md](agent-discovery-stops-at-repo-root.md) — `all` · phiên mở ở repo service cần bootstrap trong checkout
+- [migrate-old-inline-adr-table-holds-project-decisions.md](migrate-old-inline-adr-table-holds-project-decisions.md) — `all` · nâng cấp từ 1.0.0: bảng ADR inline cũ có thể chứa quyết định dự án, đừng xoá cả mục
 - [claude-code-plugins-auto-routing.md](claude-code-plugins-auto-routing.md) — `claude` · plugin tự chọn theo ý định; đọc source plugin cộng đồng; hookify không global

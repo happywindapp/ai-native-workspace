@@ -10,9 +10,8 @@ Mỗi skill = 1 folder + `SKILL.md`. Frontmatter YAML bắt buộc:
 
 ```yaml
 ---
-name: my-skill-name          # unique, lowercase, kebab-case
-description: >-              # mô tả LÀM GÌ + KHI NÀO dùng (agent match theo field này)
-  Clear description of what this skill does and when to use it.
+name: my-skill-name
+description: Kiểm tra contract của service khi thay đổi API hoặc schema dữ liệu.
 ---
 ```
 

@@ -142,7 +142,12 @@ try {
   $savedAdr = Join-Path $fixture $adr.Name
   [IO.File]::Move($adr.FullName, $savedAdr)
   [IO.File]::Delete($hubClaude)
+  $skillPath = Join-Path $scaffold '.agents/skills/code-review-workflow/SKILL.md'
+  $skillText = [IO.File]::ReadAllText($skillPath)
+  [IO.File]::WriteAllText($skillPath, ($skillText -replace '(?m)^description:[^\r\n]*', "description: >- # folded YAML`n  Fixture"))
   $report = & $selfShell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'validate-template.ps1') -Root $scaffold | Out-String
+  [IO.File]::WriteAllText($skillPath, $skillText)
+  if ($report -notmatch '\[skill-description\] code-review-workflow/SKILL\.md') { throw 'Validator accepted a folded skill description with a comment' }
   if ($LASTEXITCODE -eq 0 -or $report -notmatch '\[claude-settings\]' -or $report -notmatch ([regex]::Escape($adr.Name))) {
     throw 'Validator missed missing Claude settings or a broken ADR link'
   }
@@ -254,14 +259,11 @@ try {
 
   $projectContext = @(
     'ai-context/project-context.md', 'ai-context/working/issues-open.md', 'ai-context/working/sprint-current.md',
-    'ai-context/memory/README.md', 'ai-context/memory/agent-discovery-stops-at-repo-root.md',
-    'ai-context/memory/claude-code-plugins-auto-routing.md', 'ai-context/memory/scaffold-robocopy-copies-skill-junctions.md',
     'server-config.example.md', 'docs/INDEX.md', 'docs/services-registry.md', 'docs/glossary.md',
     'docs/agents/service-context.md', 'docs/agents/tool-compatibility.md', 'docs/api-contracts/README.md',
     'docs/architecture/README.md', 'docs/business/README.md', 'docs/data-models/README.md',
     'docs/decisions/README.md', 'docs/deployment/README.md', 'docs/diagrams/README.md', 'docs/security/README.md'
-  ) + @(Get-ChildItem -LiteralPath (Join-Path $scaffold 'docs/decisions') -Filter '000*.md' -File |
-    ForEach-Object { "docs/decisions/$($_.Name)" })
+  ) + @($scaffoldFiles | Where-Object { $_ -clike 'ai-context/memory/*.md' -or $_ -cmatch '^docs/decisions/[0-9]{4}-.+\.md$' })
   & $sync -TargetRoot $service -ServiceKey $serviceKey -ContextFile @('ai-context/project-context.md') -NoServiceMemory
   Assert-Rejected { & $sync -TargetRoot $service -ServiceKey $serviceKey -Check } 'Snapshot links are missing'
   foreach ($relativePath in 'ai-context/working/issues-open.md', 'ai-context/working/sprint-current.md', 'server-config.example.md') {

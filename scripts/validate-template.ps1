@@ -16,14 +16,17 @@ if (-not $Config) { $Config = Join-Path $Root 'template.config.json' }
 $errors   = New-Object System.Collections.Generic.List[string]
 $warnings = New-Object System.Collections.Generic.List[string]
 $infos    = New-Object System.Collections.Generic.List[string]
-try {
-  $null = @(Get-GeneratedScaffoldBlocks $Root)
-} catch {
-  $errors.Add("[generated-block] $($_.Exception.Message)")
+$hasConfig = Test-Path $Config
+# Generated blocks come from template.config.json; a workspace without it has nothing to generate.
+if ($hasConfig) {
+  try {
+    $null = @(Get-GeneratedScaffoldBlocks $Root)
+  } catch {
+    $errors.Add("[generated-block] $($_.Exception.Message)")
+  }
 }
 
 # 1. Declared project tokens (scalars + tokenMap keys) must not remain unfilled after apply-template.ps1
-$hasConfig = Test-Path $Config
 $stampPath = Get-WorkspacePath $Root '.template-version'
 $applied = Test-Path -LiteralPath $stampPath
 if ($hasConfig) {
@@ -54,7 +57,7 @@ if ($hasConfig) {
     $infos.Add("$unknownCount other {{...}} placeholder(s) found (use-time tokens like {{repo}}/{{host}} or examples - expected).")
   }
 } else {
-  $warnings.Add('template.config.json not found - skipping project token check')
+  $infos.Add('template.config.json not found - skipping generated blocks and project token check')
 }
 
 # 2. Relative links in index-style docs must resolve on disk
@@ -80,8 +83,9 @@ try {
     if ($name.Length -gt 64 -or $name -cnotmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$' -or $frontmatter -cnotmatch $nameLine) {
       $errors.Add("[skill-name] $($file.RelativePath) must have a valid name matching the folder")
     }
-    if ($frontmatter -notmatch '(?m)^description:[ \t]*(\S[^\r\n]*)\r?$' -or
-        $Matches[1].Trim() -in @('""', "''", 'null', '~', '|', '>', '|-', '>-', '|+', '>+') -or $Matches[1].Trim().Length -gt 1024) {
+    $description = [regex]::Match($frontmatter, '(?m)^description:[ \t]*([^\r\n]*)').Groups[1].Value.Trim()
+    if (-not $description -or $description -match '^[|>#]' -or
+        $description -match '^(?:""|''''|null|~)(?:\s+#.*)?$' -or $description.Length -gt 1024) {
       $errors.Add("[skill-description] $($file.RelativePath) must have a non-empty single-line description (<= 1024 chars)")
     }
   }

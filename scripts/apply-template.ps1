@@ -74,14 +74,15 @@ function New-RegistryBlock($services) {
   [void]$sb.AppendLine('| Key | Service | Tier | Stack | Repo | Base URL env |')
   [void]$sb.AppendLine('|-----|---------|------|-------|------|--------------|')
   foreach ($s in (Sort-ByTier $services)) {
-    [void]$sb.AppendLine("| ``$($s.key)`` | $($s.name) | $($s.tier) | $($s.stack) | ``$($s.repo)`` | ``$($s.baseUrlEnv)`` |")
+    $envCell = if ($s.baseUrlEnv) { "``$($s.baseUrlEnv)``" } else { '-' }
+    [void]$sb.AppendLine("| ``$($s.key)`` | $($s.name) | $($s.tier) | $($s.stack) | ``$($s.repo)`` | $envCell |")
   }
   $sb.ToString().TrimEnd()
 }
 function New-EnvBlock($cfg) {
   $sb = [System.Text.StringBuilder]::new()
   foreach ($t in $TIERS) {
-    $svc = @($cfg.services | Where-Object { [string]$_.tier -eq $t })
+    $svc = @($cfg.services | Where-Object { [string]$_.tier -eq $t -and $_.baseUrlEnv })
     if ($svc.Count -eq 0) { continue }
     [void]$sb.AppendLine("**$t**"); [void]$sb.AppendLine('')
     [void]$sb.AppendLine('| Service | Env var | Value |')
