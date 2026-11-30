@@ -6,7 +6,7 @@ Hãy khởi tạo và tái cấu trúc thư mục dự án hiện tại theo chu
 
 ## QUY TẮC AN TOÀN
 1. TUYỆT ĐỐI KHÔNG thay đổi / di chuyển / xóa bất kỳ thư mục mã nguồn / git repo nào hiện có (`repo_1`, `repo_2`, `src`...).
-2. Chỉ TẠO THÊM thư mục/file mới (trống hoặc chú thích cơ bản) nếu chưa tồn tại — không ghi đè.
+2. Tạo thêm thư mục/file còn thiếu. Với file hiện hữu, chỉ bổ sung các rule còn thiếu vào `permissions.deny` của `.claude/settings.json` như hướng dẫn bên dưới.
 3. Nếu là AI có quyền thực thi file system → tạo trực tiếp.
 
 ## CẤU TRÚC MỤC TIÊU
@@ -19,6 +19,7 @@ Hãy khởi tạo và tái cấu trúc thư mục dự án hiện tại theo chu
 ├── .gitattributes                    # Chuẩn hoá LF cho Markdown/JSON/YAML, CRLF cho `.ps1`
 ├── .agents/skills/                   # SKILLS DÙNG CHUNG mọi AI (chuẩn mở SKILL.md, có commit)
 ├── .claude/skills/                   # Bản sinh từ `.agents/skills/` cho Claude Code (có commit)
+├── .claude/settings.json             # Quyền thực thi của Claude Code (ADR 0005)
 ├── template.config.json              # Nguồn khai báo duy nhất (services / scalars / datastores / messaging)
 ├── server-config.example.md          # Mẫu biến môi trường theo tier (copy thành `server-config.md` gitignored)
 ├── ai-context/
@@ -42,6 +43,7 @@ Hãy khởi tạo và tái cấu trúc thư mục dự án hiện tại theo chu
 ```
 
 ## Yêu cầu
+- Lấy `.claude/settings.json` từ template. Nếu hub đã có cấu hình, giữ các tuỳ chọn của dự án và bổ sung các rule còn thiếu trong `permissions.deny`. Chạy `scripts/validate-template.ps1` để kiểm cấu hình.
 - Tạo từng thư mục/file còn thiếu; file scaffold ghi chú ngắn mục đích (placeholder `{{...}}` cho phần chưa biết).
 - **Rule dùng chung** chỉ viết trong `AGENTS.md` (giữ dưới 24 KB); `CLAUDE.md` có dòng `@AGENTS.md` (Antigravity, Codex, Copilot đọc `AGENTS.md` native), `.github/copilot-instructions.md` đồng bộ block `gen:service-rules`.
 - **Skills dùng chung:** dùng `.agents/skills/` làm nguồn, chạy `pwsh scripts/sync-claude-skills.ps1` (hoặc `python3 scripts/sync-claude-skills.py`) và đưa bản sinh `.claude/skills/` vào Git.

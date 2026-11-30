@@ -126,7 +126,22 @@ function Get-WorkspaceFileHash($Path) {
   }
 }
 
-function Sync-WorkspaceFiles($Root, $Files, $Manifest, $ManagedPattern, [switch]$Check, [string[]]$ManualContext) {
+function Get-HubClaudeDenyRules($Root) {
+  $path = Get-WorkspacePath $Root '.claude/settings.json'
+  if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw 'Missing hub .claude/settings.json' }
+  $settings = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($path))
+  $deny = $settings.permissions.deny
+  if ($deny -isnot [array]) { throw 'Hub permissions.deny must be an array.' }
+  foreach ($shell in 'Bash', 'PowerShell') {
+    foreach ($command in 'git commit *', 'git push *', 'git -C * commit *', 'git -C * push *', 'gh pr create *') {
+      $required = "$shell($command)"
+      if ($required -cnotin $deny) { throw "Missing hub deny rule: $required" }
+    }
+  }
+  $deny
+}
+
+function Sync-WorkspaceFiles($Root, $Files, $Manifest, $ManagedPattern, [switch]$Check, [string[]]$ManualContext, [bool]$AutoServiceMemory) {
   $manifestPath = Get-WorkspacePath $Root $Manifest
   $previous = @{}
   $hasManifest = Test-Path -LiteralPath $manifestPath -PathType Leaf
@@ -162,6 +177,10 @@ function Sync-WorkspaceFiles($Root, $Files, $Manifest, $ManagedPattern, [switch]
   $manifestChanged = -not $hasManifest -or $entries.Count -ne $previous.Count -or
     [bool]($entries | Where-Object { $previous[$_.path] -cne $_.sha256 })
   $payload = [ordered]@{ files = $entries }
+  if ($PSBoundParameters.ContainsKey('AutoServiceMemory')) {
+    $payload.autoServiceMemory = $AutoServiceMemory
+    if (-not $hasManifest -or $state.autoServiceMemory -isnot [bool] -or $state.autoServiceMemory -ne $AutoServiceMemory) { $manifestChanged = $true }
+  }
   if ($PSBoundParameters.ContainsKey('ManualContext')) {
     $payload.manualContext = @($ManualContext)
     if (-not $hasManifest -or -not $state.PSObject.Properties['manualContext'] -or

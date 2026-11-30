@@ -11,6 +11,7 @@ if (-not $Root) { $Root = Join-Path $PSScriptRoot '..' }
 $Root = (Resolve-Path -LiteralPath $Root).ProviderPath
 if (-not $Config) { $Config = Join-Path $Root 'template.config.json' }
 . (Join-Path $PSScriptRoot 'workspace-files.ps1')
+. (Join-Path $PSScriptRoot 'snapshot-links.ps1')
 
 $errors   = New-Object System.Collections.Generic.List[string]
 $warnings = New-Object System.Collections.Generic.List[string]
@@ -57,7 +58,7 @@ if ($hasConfig) {
 }
 
 # 2. Relative links in index-style docs must resolve on disk
-foreach ($rel in 'docs\INDEX.md', 'README.md', '.agents\skills\README.md', 'ai-context\memory\README.md') {
+foreach ($rel in 'docs\INDEX.md', 'docs\decisions\README.md', 'README.md', '.agents\skills\README.md', 'ai-context\memory\README.md') {
   $indexPath = Get-WorkspacePath $Root ($rel.Replace('\', '/'))
   if (-not (Test-Path $indexPath)) { $warnings.Add("$rel not found"); continue }
   $text = [System.IO.File]::ReadAllText($indexPath)
@@ -80,8 +81,8 @@ try {
       $errors.Add("[skill-name] $($file.RelativePath) must have a valid name matching the folder")
     }
     if ($frontmatter -notmatch '(?m)^description:[ \t]*(\S[^\r\n]*)\r?$' -or
-        $Matches[1].Trim() -in @('""', "''", 'null', '~') -or $Matches[1].Trim().Length -gt 1024) {
-      $errors.Add("[skill-description] $($file.RelativePath) must have a non-empty description")
+        $Matches[1].Trim() -in @('""', "''", 'null', '~', '|', '>', '|-', '>-', '|+', '>+') -or $Matches[1].Trim().Length -gt 1024) {
+      $errors.Add("[skill-description] $($file.RelativePath) must have a non-empty single-line description (<= 1024 chars)")
     }
   }
   & (Join-Path $PSScriptRoot 'sync-claude-skills.ps1') -Root $Root -Check
@@ -105,6 +106,7 @@ if (-not (Test-Path -LiteralPath $agentsPath -PathType Leaf)) {
   catch { $errors.Add('[agents-md] AGENTS.md is missing the service rules block') }
 }
 $claudePath = Get-WorkspacePath $Root 'CLAUDE.md'
+try { $null = Get-HubClaudeDenyRules $Root } catch { $errors.Add("[claude-settings] $($_.Exception.Message)") }
 if (-not (Test-Path -LiteralPath $claudePath -PathType Leaf) -or
     [IO.File]::ReadAllText($claudePath) -notmatch '(?m)^@(?:\./)?AGENTS\.md[ \t]*\r?$') {
   $errors.Add('[agents-md] CLAUDE.md must import AGENTS.md')
@@ -137,6 +139,12 @@ if ((Test-Path -LiteralPath $memDir -PathType Container) -and (Test-Path -Litera
         $fm -notmatch '(?m)^service:[ \t]*\S[^\r\n]*\r?$' -or
         $fm -notmatch '(?m)^tags:[ \t]*\[[^\r\n]+\][ \t]*\r?$') {
       $errors.Add("[memory-frontmatter] ai-context/memory/$($note.Name) must declare applies-to, date, service, and tags")
+    }
+    # Notes are copied alone into service snapshots, so a relative link would fail every service -Check.
+    $notePath = "ai-context/memory/$($note.Name)"
+    foreach ($linkWarning in @(Get-SnapshotLinkWarnings @([pscustomobject]@{ Path = $notePath }) @{ "ai-context/shared/$notePath" = $note.FullName })) {
+      $linkDetail = $linkWarning -replace ' \(select [^)]*\)', ''
+      $errors.Add('[memory-link] ' + $linkDetail + ' - write the hub path as plain text instead of a relative link')
     }
     if ($memIndex -notmatch [regex]::Escape($note.Name)) {
       $warnings.Add("[memory-index] ai-context/memory/$($note.Name) is not listed in ai-context/memory/README.md")

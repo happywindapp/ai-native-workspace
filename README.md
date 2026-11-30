@@ -38,7 +38,8 @@ ai-native-workspace/
 ├── scripts/
 │   ├── apply-template.ps1                  # điền template từ manifest
 │   ├── sync-claude-skills.{ps1,py}         # sinh bản Claude từ nguồn chung (PowerShell / Python 3)
-│   └── sync-service-context.ps1            # phân phối rule, skills, memory vào Git root service
+│   ├── sync-service-context.ps1            # phân phối rule, skills, memory vào Git root service
+│   └── check-service-context.ps1           # kiểm drift mọi repo service đã đăng ký
 └── note.md
 ```
 
@@ -46,7 +47,7 @@ ai-native-workspace/
 
 1. **Điền 1 file** — mở [`template.config.json`](template.config.json):
    - `scalars`: `workspace-root`, `company`, hệ ngoài (`core-system`, `exchange`, `depository`)…
-   - `services[]`: mỗi service `{ key, name, tier, stack, repo, baseUrlEnv }` — tên service **chỉ khai ở đây**.
+   - `services[]`: mỗi service `{ key, name, tier, stack, repo, baseUrlEnv }` — tên service **chỉ khai ở đây**; `repo` là đường dẫn checkout local (tuyệt đối hoặc tương đối với hub) để `check-service-context.ps1` tìm repo.
    - `datastores[]`, `messaging[]`.
 
 2. **Chạy 1 lệnh:**
@@ -106,18 +107,20 @@ Service phân theo tầng vai trò — map được mọi hệ microservice, kh�
 
 Sửa skill ở [`.agents/skills/`](.agents/skills/README.md). Bản sinh `.claude/skills/` được Git theo dõi để phiên trên checkout sạch có các workflow. CI kiểm drift (lệch nội dung) trên Windows và Linux.
 
-### Nâng cấp từ 1.1.0 trở về trước
+### Nâng cấp project đã apply bản cũ
 
 1. Merge các file template mới và giữ dữ liệu dự án đã điền, settings riêng, memory riêng và skills tự viết.
 2. Nếu `.agents/skills` vẫn trỏ tới `ai-context/skills`, chuyển các skill muốn giữ vào thư mục thật `.agents/skills/`. Rà các link cũ `.github/skills`, `.gemini/skills`, `.agent/skills` và dọn link còn trỏ đến bản cũ sau khi đã kiểm tra target.
 3. Bỏ rule ignore `.claude/skills` trong project đích. Nếu `.claude/skills` đang là junction cũ trỏ đúng nguồn, chạy `pwsh scripts/sync-claude-skills.ps1 -MigrateJunction`. Với thư mục thật đang có skill riêng, giữ các skill đó và xử lý file trùng tên trước khi đồng bộ.
-4. Chạy `pwsh scripts/validate-template.ps1` rồi thực hiện [smoke test](docs/agents/tool-compatibility.md#smoke-test-từ-checkout-sạch) trong phiên mới. Rà cấu hình cá nhân nếu đã từng lưu protocol onboarding cũ ở mức global.
+4. Từ 1.3.0: xoá `GEMINI.md` (validator cảnh báo `[legacy]`). Từ 1.3.1: thêm `.claude/settings.json` từ template; nếu project đã có file này, chỉ bổ sung các rule còn thiếu vào `permissions.deny` (validator báo lỗi `[claude-settings]` khi thiếu). Từ 1.3.2: bài học trong `ai-context/memory/` không dùng link tương đối (`[memory-link]`); chạy lại `sync-service-context.ps1` một lần cho từng service để manifest có `autoServiceMemory` (trước đó `-Check` báo lệch).
+5. Chạy `pwsh scripts/validate-template.ps1` rồi thực hiện [smoke test](docs/agents/tool-compatibility.md#smoke-test-từ-checkout-sạch) trong phiên mới. Rà cấu hình cá nhân nếu đã từng lưu protocol onboarding cũ ở mức global.
 
 ## Lịch sử phiên bản
 
 | Version | Thay đổi chính |
 |---|---|
-| 1.3.1 | `docs/` bỏ hết nội dung riêng của Claude (`~/.claude/*`, subagent), ADR tách file `docs/decisions/0001…0005` · chặn cứng `git commit`/`push`/`gh pr create` bằng `.claude/settings.json` (gộp sang repo service khi sync) + quy ước tài khoản DB chỉ-đọc · nhãn `memory-candidate` để đưa bài học từ repo service/cloud về hub · bỏ prompt 5, 6 (thay bằng câu hỏi kiểm discovery) · `sync-service-context` cảnh báo `GEMINI.md` sót · mục lục memory phải đủ, bỏ `applies-to: gemini` |
+| 1.3.2 | `check-service-context.ps1` kiểm drift mọi repo service đã đăng ký · `sync-service-context` cảnh báo link hỏng trong snapshot (`-Check` báo lỗi) và lưu `autoServiceMemory` vào manifest · `apply-template -SyncRulesOnly` chỉ đồng bộ block Copilot · validator: `[claude-settings]` (hub đủ deny rule), `[memory-link]` (bài học không có link tương đối), description skill 1 dòng · smoke test kiểm bằng mã GUID · hướng dẫn nâng cấp bổ sung các bước 1.3.x |
+| 1.3.1 | `docs/` bỏ hết nội dung riêng của Claude (`~/.claude/*`, subagent), ADR tách file `docs/decisions/0001…0005` · chặn cứng `git commit`/`push`/`gh pr create` bằng `.claude/settings.json` (gộp sang repo service khi sync) + quy ước tài khoản DB chỉ-đọc · nhãn `memory-candidate` để đưa bài học từ repo service/cloud về hub · bỏ prompt 5, 6 (thay bằng smoke test trong `tool-compatibility.md`) · `sync-service-context` cảnh báo `GEMINI.md` sót · mục lục memory phải đủ, bỏ `applies-to: gemini` |
 | 1.3.0 | Bỏ `GEMINI.md`: Antigravity đọc `AGENTS.md` native, Gemini CLI free tier đã ngừng. Validator cảnh báo `[legacy]` khi còn file; project cũ và repo service xóa tay. `.agents/skills/README.md`, docs, prompt, sơ đồ cập nhật theo |
 | 1.2.1 | Test và CI chạy cả Windows PowerShell 5.1 · `.vscode/settings.json` tắt `chat.useClaudeMdFile` để Copilot không nạp lặp `AGENTS.md` qua `CLAUDE.md` · `update-ai-clis.ps1` thay Gemini CLI bằng `agy` · ghi kết quả smoke test từng tool |
 | 1.2.0 | `.claude/skills/` thành bản sinh có commit (`sync-claude-skills`) · `sync-service-context.ps1` phân phối rule/skills sang repo service · memory có frontmatter `service`/`tags` |

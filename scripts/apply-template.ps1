@@ -4,11 +4,42 @@
 param(
   [string]$Config,
   [string]$Root,
-  [switch]$DryRun
+  [switch]$DryRun,
+  [switch]$SyncRulesOnly
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Root) { $Root = Join-Path $PSScriptRoot '..' }
 $Root = (Resolve-Path -LiteralPath $Root).ProviderPath
+. (Join-Path $PSScriptRoot 'workspace-files.ps1')
+
+if ($SyncRulesOnly) {
+  $utf8 = New-Object System.Text.UTF8Encoding($false)
+  $rules = Get-PortableServiceRules ([IO.File]::ReadAllText((Get-WorkspacePath $Root 'AGENTS.md')))
+  $copilotPath = Get-WorkspacePath $Root '.github/copilot-instructions.md'
+  if (-not (Test-Path -LiteralPath $copilotPath -PathType Leaf)) { throw 'Missing .github/copilot-instructions.md' }
+  $block = [pscustomobject]@{
+    Path = $copilotPath; Begin = '<!-- BEGIN gen:service-rules -->'; End = '<!-- END gen:service-rules -->'
+    Pattern = '(?s)<!-- BEGIN gen:service-rules -->.*?<!-- END gen:service-rules -->'
+  }
+  $orig = [System.IO.File]::ReadAllText($block.Path)
+  if ([regex]::Matches($orig, [regex]::Escape($block.Begin)).Count -ne 1 -or
+      [regex]::Matches($orig, [regex]::Escape($block.End)).Count -ne 1 -or
+      $orig -cnotmatch $block.Pattern) {
+    throw 'Missing or malformed gen:service-rules markers in .github/copilot-instructions.md'
+  }
+  $newline = if ($orig.Contains("`r`n")) { "`r`n" } else { "`n" }
+  $replacement = @($block.Begin, ($rules -replace '\r?\n', $newline), $block.End) -join $newline
+  $text = [regex]::Replace($orig, $block.Pattern, { param($match) $replacement })
+  if ($text -cne $orig) {
+    if (-not $DryRun) { [System.IO.File]::WriteAllText($block.Path, $text, $utf8) }
+    Write-Host "apply-template (-SyncRulesOnly): 1 file(s) $(if ($DryRun) { '(dry-run, not written)' } else { 'updated' })" -ForegroundColor Cyan
+    Write-Host "  $($block.Path.Substring($Root.Length+1))"
+  } else {
+    Write-Host 'apply-template (-SyncRulesOnly): already in sync.' -ForegroundColor Cyan
+  }
+  return
+}
+
 if (-not $Config) { $Config = Join-Path $Root 'template.config.json' }
 $cfg = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $Config).ProviderPath) | ConvertFrom-Json
 
@@ -88,7 +119,6 @@ function New-PluginHintsBlock($cfg) {
   ($lines | ForEach-Object { "- $_" }) -join "`n"
 }
 # -- process *.md files --
-. (Join-Path $PSScriptRoot 'workspace-files.ps1')
 $agentsSource = [IO.File]::ReadAllText((Get-WorkspacePath $Root 'AGENTS.md'))
 foreach ($k in $map.Keys) { $agentsSource = $agentsSource.Replace($k, $map[$k]) }
 $blocks = @{

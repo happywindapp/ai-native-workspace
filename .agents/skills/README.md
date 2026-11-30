@@ -17,7 +17,7 @@ Dùng đường dẫn nguồn `.agents/skills/` khi chỉnh skill. Chạy sync C
 
 - Mỗi skill = 1 thư mục kebab-case + `SKILL.md`; tuỳ chọn `references/`, `scripts/`.
 - Dùng `name` và `description` theo [Agent Skills specification](https://agentskills.io/specification). `name` trùng tên thư mục. Chỉ thêm metadata mà môi trường hỗ trợ.
-- `description` nói rõ **khi nào** kích hoạt (trigger keywords) — tool nạp skill theo description.
+- `description` viết trên **1 dòng** (≤ 1024 ký tự, không dùng YAML block scalar `|`/`>`), nói rõ **khi nào** kích hoạt (trigger keywords) — tool nạp skill theo description.
 - Không dùng feature riêng từng tool (context forking của Claude, `openai.yaml` của Codex, `argument-hint`...).
 - Tránh trùng tên skill global phổ biến (`review`, `debug`, `fix`) — dùng hậu tố `-workflow`.
 - Skill cá nhân xuyên-project → global của từng tool (`~/.claude/skills/`, `~/.agents/skills/`), không đặt ở đây.

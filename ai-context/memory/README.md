@@ -7,7 +7,8 @@
 Tìm theo triệu chứng hoặc tên service, rồi mở bài học phù hợp và đối chiếu với mã hiện tại. Ví dụ:
 
 ```shell
-rg -il 'robocopy|junction' ai-context/memory
+git grep -ilE 'robocopy|junction' ai-context/memory
+# hoặc dùng ripgrep nếu máy đã cài: rg -il 'robocopy|junction' ai-context/memory
 ```
 
 Trong repo service, tìm thêm dưới `ai-context/shared/ai-context/memory/` nếu repo có bản đồng bộ. Khi bài học chỉ xuất hiện trong phiên service, đưa nó vào bàn giao để chuyển về hub.
@@ -24,10 +25,10 @@ Tên file kebab-case mô tả vấn đề, vd `gotcha-grpc-timeout-default.md`.
 
 ```markdown
 ---
-applies-to: all            # all | claude | codex | copilot | antigravity
-date: YYYY-MM-DD           # ngày phát hiện
-service: workspace         # key trong manifest hoặc workspace
-tags: [git, scaffold]      # từ khóa thường gặp khi tìm
+applies-to: all
+date: YYYY-MM-DD
+service: workspace
+tags: [git, scaffold]
 ---
 # <Tiêu đề ngắn>
 
@@ -35,6 +36,8 @@ tags: [git, scaffold]      # từ khóa thường gặp khi tìm
 - **Nguyên nhân:** ...
 - **Cách xử lý đúng:** ...
 ```
+
+`applies-to` nhận `all`, `claude`, `codex`, `copilot` hoặc `antigravity`; `service` là key trong manifest hoặc `workspace`. Không dùng link Markdown tương đối trong bài học — bài học được chép riêng lẻ sang repo service nên link sẽ hỏng; ghi đường dẫn ở hub dạng text, vd `docs/agents/service-context.md` (validator `[memory-link]`).
 
 Ghi một file cho mỗi bài học để các task song song có thể bổ sung độc lập, rồi thêm 1 dòng vào mục lục. Mục lục liệt kê **mọi** bài học; validator cảnh báo `[memory-index]` khi thiếu.
 
