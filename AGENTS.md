@@ -56,10 +56,11 @@ Máy Windows của hub cài tool per-user dưới `C:\_devtools\<tool>\`.
 - Nguồn thật: `.agents/skills/<skill>/SKILL.md`. Sau khi sửa skill, chạy `pwsh scripts/sync-claude-skills.ps1` (hoặc `python3 scripts/sync-claude-skills.py` trên môi trường không có `pwsh`) rồi đưa bản sinh `.claude/skills/` vào cùng thay đổi.
 - Workflow chuẩn là skill: `feature-workflow`, `debug-workflow`, `code-review-workflow`, `refactor-workflow`, `pr-description`, `code-quality-gates`.
 - Quy ước viết skill: `.agents/skills/README.md`.
+- Không dùng `.agents/rules/` hay `.agents/workflows/` (Antigravity): rule chung ở file này, workflow là skill.
 
 ## Memory protocol (mọi tool)
 
-- Bài học dùng chung → ghi cùng lượt vào một file `ai-context/memory/<kebab-case>.md` theo format trong `ai-context/memory/README.md` (đủ frontmatter `applies-to`, `date`, `service`, `tags`) và thêm vào mục lục. Memory riêng của tool dành cho tuỳ chọn cá nhân.
+- Bài học dùng chung → ghi cùng lượt vào một file `ai-context/memory/<kebab-case>.md` theo format trong `ai-context/memory/README.md` (đủ frontmatter `applies-to`, `date`, `service`, `tags`) và thêm vào mục lục. Phiên không có hub (repo service, cloud) ⇒ ghi bài học trong bàn giao và gắn nhãn `memory-candidate` (`docs/agents/triage-labels.md`). Memory riêng của tool dành cho tuỳ chọn cá nhân.
 - Rule (luật luôn áp dụng) KHÔNG để trong `memory/` → sửa file này (giữ dưới 24 KB). Checklist dài → skill.
 - Không ghi noise debug tạm thời, secret, giá trị môi trường thật.
 
@@ -75,9 +76,9 @@ Máy Windows của hub cài tool per-user dưới `C:\_devtools\<tool>\`.
 | File | Ai sửa |
 |------|--------|
 | `AGENTS.md`, `.agents/skills/`, `ai-context/`, `docs/` | Vùng chung — mọi AI sửa được khi task cần |
-| `CLAUDE.md` / `GEMINI.md` / `.github/copilot-instructions.md` | Chỉ tool tương ứng (phần đặc thù tool) |
+| `CLAUDE.md` / `.github/copilot-instructions.md` | Chỉ tool tương ứng (phần đặc thù tool) |
 
 ## Đường dẫn chuẩn
 
 - Plans: `{{workspace-root}}\plans\` · Reports: `{{workspace-root}}\plans\reports\` · Docs: `{{workspace-root}}\docs\`
-- Prompt vận hành template (init/autofill/sync/onboard): `ai-context/prompts/`.
+- Prompt vận hành template (init/autofill/system-docs/sync-docs): `ai-context/prompts/`.

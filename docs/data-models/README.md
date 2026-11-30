@@ -1,40 +1,38 @@
 # Data Models — Hub artifacts
 
-> Hub không có database runtime. "Data model" ở đây = **cấu trúc dữ liệu của các artifact**
-> (memory, config, catalog). Schema DB của hệ thống thật nằm ở downstream repo + skill
-> phù hợp với domain của bạn, và `docs/data-models/` của từng project.
+> Hub không có database runtime. "Data model" ở đây = **cấu trúc dữ liệu của các artifact dùng chung**
+> (memory, skill, manifest đồng bộ, config). Schema DB của hệ thống thật nằm ở downstream repo
+> và `docs/data-models/` của từng project.
 
-## 1. Memory store (file-based)
+## 1. Memory dùng chung — `ai-context/memory/<kebab-case>.md`
 
-Vị trí: `~/.claude/projects/<workspace>/memory/`. Mỗi memory = 1 file `.md`:
+1 file = 1 bài học. Format và mục lục: [ai-context/memory/README.md](../../ai-context/memory/README.md); validator `[memory-frontmatter]` kiểm.
 
-```markdown
----
-name: <kebab-slug>
-description: <1 dòng — dùng để recall>
-metadata:
-  type: user | feedback | project | reference
----
-<nội dung; feedback/project kèm **Why:** + **How to apply:**; link [[other-memory]]>
-```
+| Field | Giá trị |
+|-------|---------|
+| `applies-to` | `all` \| `claude` \| `codex` \| `copilot` \| `antigravity` |
+| `date` | `YYYY-MM-DD` ngày phát hiện |
+| `service` | key trong `template.config.json` hoặc `workspace` — dùng khi đồng bộ memory sang repo service |
+| `tags` | `[a, b]` từ khoá tìm kiếm |
 
-- Index: `MEMORY.md` — 1 dòng/memory (`- [Title](file.md) — hook`), không chứa nội dung.
+Memory riêng của từng tool (thư mục memory của Claude, memory của Codex/Copilot/Antigravity) không thuộc model này.
 
-## 2. Skill catalog
+## 2. Skill — `.agents/skills/<name>/SKILL.md`
 
-- Sinh bởi `~/.claude/scripts/generate_catalogs.py --skills`.
-- Khoá định danh: `name` (skill) / `plugin:skill` (scoped). Field match: `description`.
+Frontmatter `name` (trùng tên thư mục) + `description` (khi nào kích hoạt). Chi tiết: [api-contracts](../api-contracts/README.md).
+Bản sinh cho Claude: `.claude/skills/` + manifest `.claude/skills/.shared-skills.json` (đường dẫn → SHA-256).
 
-## 3. Environment config (`server-config.md`)
+## 3. Manifest đồng bộ repo service — `.agents/service-context.json`
 
-> ⚠️ File gốc là **SENSITIVE** (credentials UAT) — KHÔNG commit, KHÔNG nhân bản giá trị vào đây.
-> Dưới đây chỉ liệt kê **inventory khóa** (không kèm giá trị bí mật):
+Ghi ở repo service bởi `sync-service-context.ps1`: file đã phân phối kèm SHA-256 và danh sách `manualContext` chọn tay. Xem [service-context](../agents/service-context.md).
 
-Inventory biến môi trường (tên khóa, không secret) gom theo tier sinh từ `template.config.json` —
+## 4. Environment config (`server-config.md`)
+
+> ⚠️ File gốc là **SENSITIVE** — KHÔNG commit, KHÔNG nhân bản giá trị vào đây.
+
+Inventory biến môi trường (tên khóa, không secret) gom theo tier, sinh từ `template.config.json` —
 xem [server-config.example.md](../../server-config.example.md) (khối `gen:env`) và
-[Service Registry](../services-registry.md).
-
-- URL service trong cluster thường là K8s service DNS (chỉ resolve nội bộ). `{{host}}` là endpoint cần VPN của bạn.
+[Service Registry](../services-registry.md). Agent chỉ nhận tài khoản DB chỉ-đọc ([ADR 0005](../decisions/0005-hard-guardrails-over-text-rules.md)).
 
 ## Chưa áp dụng
 

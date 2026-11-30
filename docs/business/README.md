@@ -1,21 +1,24 @@
 # Business — Workflow điều phối AI
 
-> "Nghiệp vụ" của hub này = các **workflow vận hành AI agent** (rút từ `~/.claude/rules/*`).
-> Nghiệp vụ thật (ví dụ đặt lệnh, reconciliation, settlement) nằm ở downstream targets — xem
-> skill phù hợp với domain của bạn.
+> "Nghiệp vụ" của hub này = các **workflow vận hành AI agent**, áp dụng như nhau cho mọi tool.
+> Nghiệp vụ thật (ví dụ đặt lệnh, reconciliation, settlement) nằm ở downstream targets.
 
-## 1. Primary workflow (vòng đời 1 task code)
+## 1. Vòng đời 1 task code
 
 ```
-planner → researcher (parallel) → implement → code-simplifier → tester → code-reviewer → docs-manager
+issue/PR → đọc context → plan → implement → build + test → self-review → bàn giao
 ```
 
-- **planner**: tạo plan + TODO trong `plans/` trước khi code.
-- **researcher** (nhiều agent song song): nghiên cứu chủ đề kỹ thuật, báo cáo về planner.
-- **implement**: sửa file thật (không mock), compile sau mỗi thay đổi.
-- **tester**: chạy test trên code đã simplify; KHÔNG bỏ qua test fail.
-- **code-reviewer**: review code sạch đã test.
-- **docs-manager**: cập nhật `docs/` nếu có thay đổi.
+| Bước | Làm gì | Skill |
+|------|--------|-------|
+| Đọc context | `ai-context/project-context.md` → `docs/INDEX.md` → `<repo>/readme.md` → memory theo service | — |
+| Plan | Plan + TODO trong `plans/` khi task nhiều bước | `feature-workflow` |
+| Implement | Code thật, không mock; diff hẹp | `feature-workflow`, `refactor-workflow`, `debug-workflow` |
+| Build + test | Không bỏ qua test fail | — |
+| Self-review | Checklist trước khi báo xong | `code-quality-gates`, `code-review-workflow` |
+| Bàn giao | Ghi ở issue/PR: repo, branch/SHA, việc đã làm, kết quả kiểm tra, bước tiếp | `pr-description` |
+
+Tool có subagent/plugin riêng (vd Claude Code) có thể chia các bước cho agent con; luồng và output giữ nguyên.
 
 ## 2. Skill activation
 
@@ -23,22 +26,16 @@ Agent phát hiện skill theo thư mục của runtime và nạp workflow theo m
 
 ## 3. Memory và bàn giao
 
-Tra `ai-context/memory/` theo service, chủ đề hoặc error string. Ghi mỗi bài học kỹ thuật vào một file ở hub theo [format memory](../../ai-context/memory/README.md). Khi phiên chỉ mở repo service, bàn giao bài học để đưa về hub.
+Tra `ai-context/memory/` theo service, chủ đề hoặc error string. Ghi mỗi bài học kỹ thuật vào một file ở hub theo [format memory](../../ai-context/memory/README.md). Khi phiên chỉ mở repo service hoặc chạy ở cloud, gắn nhãn `memory-candidate` cho issue/PR và ghi bài học trong phần bàn giao để đưa về hub.
 
-Trạng thái task và thông tin bàn giao nằm ở issue hoặc PR. Memory riêng của tool lưu tùy chọn cá nhân. Đưa rule dự án vào `AGENTS.md`, workflow vào `.agents/skills/` và kiến thức nghiệp vụ vào `docs/`.
+Đưa rule dự án vào `AGENTS.md`, workflow vào `.agents/skills/` và kiến thức nghiệp vụ vào `docs/`.
 
-## 4. Orchestration protocol
+## 4. Làm việc song song nhiều agent
 
-- Khi spawn subagent: luôn truyền **work-context path** (git root của project đang sửa), reports path, plans path.
-- Nếu CWD khác project đang sửa → dùng path của project, không phải CWD.
-- Sequential chaining (có phụ thuộc) vs Parallel (độc lập, không tranh chấp file).
+- Mỗi agent làm trên branch/issue riêng; giao đường dẫn Git root của project đang sửa, không dùng CWD.
+- Việc phụ thuộc nhau chạy tuần tự; việc độc lập, không tranh chấp file chạy song song.
+- Không ghi log tiến độ vào file chung (`sprint-current.md`) để tránh merge conflict.
 
-## 5. Guardrails (luật cứng)
+## 5. Guardrails
 
-| Luật | Nội dung |
-|------|----------|
-| DB READ-ONLY | Chỉ `SELECT`/metadata; lệnh ghi-xóa → viết SQL cho user tự chạy |
-| Git thủ công | Không tự `commit`/`push`; chuẩn bị xong đưa lệnh cho user |
-| Editing scope | Chỉ đụng dòng cần; không drive-by cleanup |
-| Comments | Mặc định không; khi cần chỉ 1 dòng WHY |
-| Docs review | `.docx/.xlsx/.pdf/.pptx` phải xem cả ảnh/diagram, không tin text-only |
+Xem [security](../security/README.md) — DB read-only, Git thủ công, secrets.

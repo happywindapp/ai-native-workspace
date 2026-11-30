@@ -104,12 +104,10 @@ if (-not (Test-Path -LiteralPath $agentsPath -PathType Leaf)) {
   try { $agentsRules = (Get-PortableServiceRules ([IO.File]::ReadAllText($agentsPath))) -replace '\r?\n', "`n" }
   catch { $errors.Add('[agents-md] AGENTS.md is missing the service rules block') }
 }
-foreach ($rel in 'CLAUDE.md', 'GEMINI.md') {
-  $path = Get-WorkspacePath $Root $rel
-  if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or
-      [IO.File]::ReadAllText($path) -notmatch '(?m)^@(?:\./)?AGENTS\.md[ \t]*\r?$') {
-    $errors.Add("[agents-md] $rel must import AGENTS.md")
-  }
+$claudePath = Get-WorkspacePath $Root 'CLAUDE.md'
+if (-not (Test-Path -LiteralPath $claudePath -PathType Leaf) -or
+    [IO.File]::ReadAllText($claudePath) -notmatch '(?m)^@(?:\./)?AGENTS\.md[ \t]*\r?$') {
+  $errors.Add('[agents-md] CLAUDE.md must import AGENTS.md')
 }
 $copilotPath = Get-WorkspacePath $Root '.github/copilot-instructions.md'
 if (-not (Test-Path -LiteralPath $copilotPath -PathType Leaf)) {
@@ -134,7 +132,7 @@ if ((Test-Path -LiteralPath $memDir -PathType Container) -and (Test-Path -Litera
   foreach ($note in (Get-ChildItem -LiteralPath $memDir -Filter '*.md' -File | Where-Object { $_.Name -cne 'README.md' })) {
     $noteText = [IO.File]::ReadAllText($note.FullName)
     $fm = [regex]::Match($noteText, '(?s)^---\r?\n(.*?)\r?\n---(?=\r?\n|$)').Groups[1].Value
-    if ($fm -notmatch '(?m)^applies-to:[ \t]*(?:all|claude|codex|gemini|copilot|antigravity)[ \t]*\r?$' -or
+    if ($fm -notmatch '(?m)^applies-to:[ \t]*(?:all|claude|codex|copilot|antigravity)[ \t]*\r?$' -or
         $fm -notmatch '(?m)^date:[ \t]*\d{4}-\d{2}-\d{2}[ \t]*\r?$' -or
         $fm -notmatch '(?m)^service:[ \t]*\S[^\r\n]*\r?$' -or
         $fm -notmatch '(?m)^tags:[ \t]*\[[^\r\n]+\][ \t]*\r?$') {
@@ -155,6 +153,9 @@ foreach ($rel in $legacyPaths) {
   if (Test-Path (Join-Path $Root $rel)) {
     $warnings.Add("[legacy] $rel still exists - template >= 1.1.0 uses AGENTS.md + .agents/skills; see migration in README.md")
   }
+}
+if (Test-Path -LiteralPath (Join-Path $Root 'GEMINI.md') -PathType Leaf) {
+  $warnings.Add('[legacy] GEMINI.md still exists - template >= 1.3.0 drops it (Antigravity reads AGENTS.md natively); delete it')
 }
 $agentsSkills = Join-Path $Root '.agents\skills'
 if ((Test-Path $agentsSkills) -and (Get-Item $agentsSkills -Force).LinkType) {

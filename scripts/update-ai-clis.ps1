@@ -1,4 +1,4 @@
-# update-ai-clis.ps1 - update AI CLIs (claude / codex / gemini / copilot)
+# update-ai-clis.ps1 - update AI CLIs (claude / agy / codex / copilot)
 # Usage: pwsh ./scripts/update-ai-clis.ps1 [-DryRun]
 # ASCII-only source so Windows PowerShell 5.1 parses without BOM issues.
 [CmdletBinding()]
@@ -6,9 +6,13 @@ param([switch]$DryRun)
 
 $ErrorActionPreference = 'Continue'
 
+$selfUpdateClis = [ordered]@{
+  claude = 'Claude Code'
+  agy    = 'Antigravity CLI'
+}
+
 $npmClis = [ordered]@{
   codex   = '@openai/codex'
-  gemini  = '@google/gemini-cli'
   copilot = '@github/copilot'
 }
 
@@ -23,19 +27,28 @@ function Write-Warn2([string]$msg){ Write-Host "    $msg" -ForegroundColor Yello
 
 $results = @()
 
-Write-Step 'claude (Claude Code)'
-$before = Get-CliVersion 'claude'
-if ($null -eq $before) {
-  Write-Warn2 'not installed - skipped'
-  $results += [pscustomobject]@{ CLI='claude'; Before='-'; After='-'; Status='skipped' }
-} elseif ($DryRun) {
-  Write-Warn2 "[dry-run] claude update (current: $before)"
-  $results += [pscustomobject]@{ CLI='claude'; Before=$before; After=$before; Status='dry-run' }
-} else {
-  & claude update
-  $after = Get-CliVersion 'claude'
+foreach ($cmd in $selfUpdateClis.Keys) {
+  Write-Step "$cmd ($($selfUpdateClis[$cmd]))"
+  $before = Get-CliVersion $cmd
+  if ($null -eq $before) {
+    Write-Warn2 'not installed - skipped'
+    $results += [pscustomobject]@{ CLI=$cmd; Before='-'; After='-'; Status='skipped' }
+    continue
+  }
+  if ($DryRun) {
+    Write-Warn2 "[dry-run] $cmd update (current: $before)"
+    $results += [pscustomobject]@{ CLI=$cmd; Before=$before; After=$before; Status='dry-run' }
+    continue
+  }
+  & $cmd update
+  if ($LASTEXITCODE -ne 0) {
+    Write-Warn2 "$cmd update failed (exit $LASTEXITCODE)"
+    $results += [pscustomobject]@{ CLI=$cmd; Before=$before; After=$before; Status='error' }
+    continue
+  }
+  $after = Get-CliVersion $cmd
   $results += [pscustomobject]@{
-    CLI='claude'; Before=$before; After=$after
+    CLI=$cmd; Before=$before; After=$after
     Status = if ($after -ne $before) { 'updated' } else { 'up-to-date' }
   }
 }

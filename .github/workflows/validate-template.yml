@@ -24,3 +24,9 @@ jobs:
           if (-not $py) { throw 'Python runtime not found' }
           & $py.Source ./scripts/sync-claude-skills.py --check
       - run: ./scripts/test-template.ps1
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: ./scripts/validate-template.ps1
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: ./scripts/test-template.ps1

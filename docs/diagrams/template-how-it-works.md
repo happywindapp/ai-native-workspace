@@ -1,7 +1,7 @@
 # AI-Native Workspace — Cách hoạt động
 
 > Bộ sơ đồ giới thiệu template **AI-Native Workspace**: một "buồng lái" điều phối nhiều AI coding agent
-> (Claude Code · Gemini CLI · GitHub Copilot · GPT Codex · Google Antigravity) làm việc trên cùng một hệ microservices,
+> (Claude Code · GitHub Copilot · GPT Codex · Google Antigravity) làm việc trên cùng một hệ microservices,
 > với **một nguồn tài liệu duy nhất** (`docs/` = single source of truth).
 
 ---
@@ -22,7 +22,7 @@ flowchart LR
 
     subgraph BRAIN["🟩 2 · BUỒNG LÁI AI (Knowledge Hub)"]
         direction TB
-        CONFIG["AGENTS.md ⭐ rule chung<br/>+ adapter CLAUDE.md · GEMINI.md · copilot<br/>+ .agents/skills (skill chung)"]
+        CONFIG["AGENTS.md ⭐ rule chung<br/>+ adapter CLAUDE.md · copilot<br/>+ .agents/skills (skill chung)"]
         CTX["ai-context/<br/>project-context · working · memory · prompts"]
         DOCS["docs/  ⭐ SINGLE SOURCE OF TRUTH<br/>business · architecture · data-models<br/>api-contracts · security · deployment · ADR"]
         CONFIG -.đọc chung.-> DOCS
@@ -32,7 +32,7 @@ flowchart LR
     subgraph AIS["🟨 3 · CÁC AI AGENT"]
         direction TB
         CC["🤖 Claude Code"]
-        GM["🤖 Gemini CLI"]
+        AG["🤖 Google Antigravity"]
         CP["🤖 GitHub Copilot"]
         CX["🤖 GPT Codex"]
     end
@@ -62,7 +62,7 @@ flowchart LR
     classDef tgt fill:#ffe0e0,stroke:#d4503b,stroke-width:2px,color:#4a1410
     class MANIFEST,SCRIPT src
     class CONFIG,CTX,DOCS brain
-    class CC,GM,CP,CX ais
+    class CC,AG,CP,CX ais
     class R1,R2,R3 tgt
 ```
 
@@ -218,15 +218,14 @@ flowchart TB
 flowchart LR
     P1["1 · init<br/>Dựng khung"] --> P2["2 · autofill<br/>Điền docs từ code"]
     P2 --> P3["3 · system-docs<br/>Tài liệu đa repo"]
-    P3 --> P5["5 · remember<br/>Tra và ghi memory"]
-    P5 --> P6["6 · onboard<br/>Kiểm tra discovery"]
-    P6 --> DAILY{{"Làm việc hằng ngày<br/>feature · debug · review · refactor"}}
+    P3 --> SMOKE["smoke test<br/>Kiểm tra discovery"]
+    SMOKE --> DAILY{{"Làm việc hằng ngày<br/>feature · debug · review · refactor"}}
     DAILY --> P4["4 · sync-docs<br/>Re-sync khi drift"]
     P4 -.docs luôn tươi.-> DAILY
 
     classDef once fill:#dbe7ff,stroke:#3b6fd4,color:#13203a
     classDef loop fill:#fff3cf,stroke:#d8a417,color:#4a3a00
-    class P1,P2,P3,P5,P6 once
+    class P1,P2,P3,SMOKE once
     class DAILY,P4 loop
 ```
 

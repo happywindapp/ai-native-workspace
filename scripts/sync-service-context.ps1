@@ -66,7 +66,7 @@ function Get-ManagedBlockUpdate($RelativePath, $Body) {
   if ($starts -eq 1 -and $ends -eq 1 -and $current -match $pattern) {
     $updated = [regex]::Replace($current, $pattern, { param($match) $block })
   } elseif (-not $starts -and -not $ends) {
-    if ($RelativePath -in @('CLAUDE.md', 'GEMINI.md') -and $current -match '(?m)^@(?:\./)?AGENTS\.md\s*$') {
+    if ($RelativePath -ceq 'CLAUDE.md' -and $current -match '(?m)^@(?:\./)?AGENTS\.md\s*$') {
       $updated = $current
     } else {
       $prefix = if ($current) { $current.TrimEnd("`r", "`n") + $newline + $newline } else { '' }
@@ -76,6 +76,31 @@ function Get-ManagedBlockUpdate($RelativePath, $Body) {
     throw "Malformed shared block in $RelativePath."
   }
   if ($updated -cne $current) { [pscustomobject]@{ Path = $path; Text = $updated } }
+}
+
+# Union-merge the hub's Claude deny rules; never drops service-owned keys or rules.
+function Get-ClaudeDenyUpdate {
+  $source = Join-Path $hub '.claude/settings.json'
+  if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { return }
+  $hubSettings = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($source))
+  $deny = @($hubSettings.permissions.deny | Where-Object { $_ })
+  if (-not $deny.Count) { return }
+  $path = Get-WorkspacePath $target '.claude/settings.json'
+  $settings = [pscustomobject]@{}
+  if (Test-Path -LiteralPath $path -PathType Leaf) {
+    try { $settings = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($path)) }
+    catch { throw "Service .claude/settings.json is not valid JSON; add permissions.deny manually: $($deny -join ', ')" }
+    if ($settings -isnot [pscustomobject]) { throw 'Service .claude/settings.json must be a JSON object.' }
+  }
+  if (-not $settings.PSObject.Properties['permissions']) { $settings | Add-Member -NotePropertyName permissions -NotePropertyValue ([pscustomobject]@{}) }
+  $current = @()
+  if ($settings.permissions.PSObject.Properties['deny']) { $current = @($settings.permissions.deny) }
+  $missing = @($deny | Where-Object { $_ -cnotin $current })
+  if (-not $missing.Count) { return }
+  $merged = [object[]]($current + $missing)
+  if ($settings.permissions.PSObject.Properties['deny']) { $settings.permissions.deny = $merged }
+  else { $settings.permissions | Add-Member -NotePropertyName deny -NotePropertyValue $merged }
+  [pscustomobject]@{ Path = $path; Text = ($settings | ConvertTo-Json -Depth 20) + "`n" }
 }
 
 $portableRules = Get-PortableServiceRules ([IO.File]::ReadAllText((Get-WorkspacePath $hub 'AGENTS.md')))
@@ -100,9 +125,12 @@ $copilotBody = "Read the repository root AGENTS.md and linked snapshot files for
 $updates = @(
   Get-ManagedBlockUpdate 'AGENTS.md' $body
   Get-ManagedBlockUpdate 'CLAUDE.md' '@AGENTS.md'
-  Get-ManagedBlockUpdate 'GEMINI.md' '@AGENTS.md'
   Get-ManagedBlockUpdate '.github/copilot-instructions.md' $copilotBody
+  Get-ClaudeDenyUpdate
 )
+if (Test-Path -LiteralPath (Get-WorkspacePath $target 'GEMINI.md') -PathType Leaf) {
+  Write-Warning 'GEMINI.md is legacy since template 1.3.0 (Antigravity reads AGENTS.md); delete it from the service repo.'
+}
 if ($Check -and $updates.Count) { throw 'Service project instructions are missing or out of date.' }
 
 $managedPattern = '^(?:(?:\.agents|\.claude)/skills/[^/]+/.+|ai-context/shared/(?:docs/.+|ai-context/(?:project-context\.md|memory/[^/]+\.md)))$'

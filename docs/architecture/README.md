@@ -4,7 +4,7 @@
 
 | Thành phần | Nguồn và cách truy cập |
 |---|---|
-| Rule của dự án | `AGENTS.md` cùng adapter `CLAUDE.md`, `GEMINI.md` và `.github/copilot-instructions.md` |
+| Rule của dự án | `AGENTS.md` cùng adapter `CLAUDE.md` và `.github/copilot-instructions.md` |
 | Workflows | `.agents/skills/` cùng bản sinh cho Claude trong `.claude/skills/` |
 | Kiến thức dự án | `docs/` và `ai-context/memory/`, tra theo task |
 | Trạng thái task | Issue hoặc PR. Sprint giữ bối cảnh chung |

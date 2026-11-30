@@ -1,9 +1,9 @@
 # ai-native-workspace
 
-Khung thư mục (scaffold) để **nhiều AI coding agent** — Claude Code, Gemini CLI, GitHub Copilot, GPT Codex, **Google Antigravity** —
+Khung thư mục (scaffold) để **nhiều AI coding agent** — Claude Code, GitHub Copilot, GPT Codex, **Google Antigravity** —
 cùng làm việc trên một hệ **microservices** với **một nguồn tài liệu duy nhất** (`docs/` là single source of truth).
 
-`AGENTS.md` giữ rule chung. `.agents/skills/` giữ workflow dùng chung. Khi mở trực tiếp repo service, [đồng bộ bootstrap và context đã chọn](docs/agents/service-context.md) vào Git root của service. Xem [ma trận tương thích](docs/agents/tool-compatibility.md) cho Codex, Claude Code, Antigravity, Copilot và Gemini CLI.
+`AGENTS.md` giữ rule chung. `.agents/skills/` giữ workflow dùng chung. Khi mở trực tiếp repo service, [đồng bộ bootstrap và context đã chọn](docs/agents/service-context.md) vào Git root của service. Xem [ma trận tương thích](docs/agents/tool-compatibility.md) cho Codex, Claude Code, Antigravity và Copilot.
 
 ## Vì sao
 
@@ -16,20 +16,21 @@ cùng làm việc trên một hệ **microservices** với **một nguồn tài 
 ```text
 ai-native-workspace/
 ├── AGENTS.md                               # ★ RULE DÙNG CHUNG mọi AI (nguồn duy nhất)
-├── CLAUDE.md · GEMINI.md                   # adapter mỏng: `@AGENTS.md` + phần đặc thù tool
+├── CLAUDE.md                               # adapter mỏng: `@AGENTS.md` + phần đặc thù Claude
 ├── .github/copilot-instructions.md         # adapter Copilot (kèm block gen:service-rules)
 ├── .github/workflows/                      # CI validate + copilot-setup-steps.yml
 ├── .vscode/settings.json                   # tuỳ chọn cho VS Code Local harness
 ├── .gitattributes                          # chuẩn hoá LF/CRLF đa nền tảng
 ├── .agents/skills/                         # ★ SKILLS DÙNG CHUNG (chuẩn mở SKILL.md, có commit)
 ├── .claude/skills/                         # bản sinh từ .agents/skills, có commit
+├── .claude/settings.json                   # deny git commit/push/gh pr create (ADR 0005)
 ├── template.config.json                    # ★ NGUỒN KHAI BÁO DUY NHẤT (services/scalars)
 ├── server-config.example.md                # mẫu env → copy thành server-config.md (gitignored)
 ├── ai-context/
 │   ├── project-context.md                  # đọc đầu tiên: mục tiêu + kiến trúc
 │   ├── working/{sprint-current,issues-open}.md
 │   ├── memory/                             # bài học dùng chung (frontmatter applies-to/date/service/tags)
-│   └── prompts/                            # 6 prompt vận hành template (init/autofill/sync/onboard)
+│   └── prompts/                            # 4 prompt vận hành template (init/autofill/system-doc/sync-docs)
 ├── docs/                                   # SINGLE SOURCE OF TRUTH
 │   ├── INDEX.md · glossary.md · services-registry.md · agents/
 │   └── business/ architecture/ data-models/ api-contracts/
@@ -112,10 +113,20 @@ Sửa skill ở [`.agents/skills/`](.agents/skills/README.md). Bản sinh `.clau
 3. Bỏ rule ignore `.claude/skills` trong project đích. Nếu `.claude/skills` đang là junction cũ trỏ đúng nguồn, chạy `pwsh scripts/sync-claude-skills.ps1 -MigrateJunction`. Với thư mục thật đang có skill riêng, giữ các skill đó và xử lý file trùng tên trước khi đồng bộ.
 4. Chạy `pwsh scripts/validate-template.ps1` rồi thực hiện [smoke test](docs/agents/tool-compatibility.md#smoke-test-từ-checkout-sạch) trong phiên mới. Rà cấu hình cá nhân nếu đã từng lưu protocol onboarding cũ ở mức global.
 
+## Lịch sử phiên bản
+
+| Version | Thay đổi chính |
+|---|---|
+| 1.3.1 | `docs/` bỏ hết nội dung riêng của Claude (`~/.claude/*`, subagent), ADR tách file `docs/decisions/0001…0005` · chặn cứng `git commit`/`push`/`gh pr create` bằng `.claude/settings.json` (gộp sang repo service khi sync) + quy ước tài khoản DB chỉ-đọc · nhãn `memory-candidate` để đưa bài học từ repo service/cloud về hub · bỏ prompt 5, 6 (thay bằng câu hỏi kiểm discovery) · `sync-service-context` cảnh báo `GEMINI.md` sót · mục lục memory phải đủ, bỏ `applies-to: gemini` |
+| 1.3.0 | Bỏ `GEMINI.md`: Antigravity đọc `AGENTS.md` native, Gemini CLI free tier đã ngừng. Validator cảnh báo `[legacy]` khi còn file; project cũ và repo service xóa tay. `.agents/skills/README.md`, docs, prompt, sơ đồ cập nhật theo |
+| 1.2.1 | Test và CI chạy cả Windows PowerShell 5.1 · `.vscode/settings.json` tắt `chat.useClaudeMdFile` để Copilot không nạp lặp `AGENTS.md` qua `CLAUDE.md` · `update-ai-clis.ps1` thay Gemini CLI bằng `agy` · ghi kết quả smoke test từng tool |
+| 1.2.0 | `.claude/skills/` thành bản sinh có commit (`sync-claude-skills`) · `sync-service-context.ps1` phân phối rule/skills sang repo service · memory có frontmatter `service`/`tags` |
+| 1.1.0 | `AGENTS.md` là nguồn rule duy nhất · skills thật ở `.agents/skills/` · issue theo tracker ngoài |
+
 ## Workflow đa-AI
 
 - `ai-context/prompts/` giữ các prompt vận hành theo nhu cầu. Dùng prompt 2 khi cần điền docs từ source, prompt 3 khi cần tổng hợp hệ thống, prompt 4 khi docs lệch với thay đổi.
-- Lần đầu mở repo hoặc đổi runtime, dùng prompt 6 để kiểm tra discovery. Prompt 5 hướng dẫn tra và ghi memory theo task.
+- Lần đầu mở repo hoặc đổi runtime, chạy [câu hỏi kiểm discovery](docs/agents/tool-compatibility.md#smoke-test-từ-checkout-sạch). Cách tra và ghi memory nằm trong `AGENTS.md` (memory protocol).
 - Trạng thái task theo issue/PR. Khi chuyển agent, giữ repo và branch/SHA, việc đã làm, kết quả kiểm tra và bước tiếp theo ở cùng một nơi.
 
 ## Quy ước & an toàn

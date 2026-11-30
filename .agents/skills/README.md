@@ -8,7 +8,6 @@
 |------|-------------------|------|
 | GPT Codex (CLI + cloud) | `.agents/skills/` | native |
 | GitHub Copilot (VS Code + CLI + Cloud) | `.agents/skills/` | native, ưu tiên bản nguồn khi thấy cả bản sinh |
-| Gemini CLI | `.agents/skills/` | native |
 | Google Antigravity | `.agents/skills/` | native (đường cũ `.agent/skills/` không còn dùng) |
 | Claude Code | `.claude/skills/` | Bản sinh từ `.agents/skills/` qua `sync-claude-skills.ps1` (hoặc `.py`), có commit |
 

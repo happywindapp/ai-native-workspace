@@ -7,7 +7,7 @@ Lưu **cả file gốc** (draw.io / mermaid) **lẫn ảnh export** để AI đ�
 ```mermaid
 flowchart TB
     subgraph HUB["{{workspace-root}} — AI-Native Knowledge Hub"]
-        AICFG["AI config & rules<br/>CLAUDE.md / GEMINI.md / .github/<br/>~/.claude/rules/*"]
+        AICFG["AI config & rules<br/>AGENTS.md / CLAUDE.md / .github/<br/>.agents/skills/"]
         CTX["Shared context<br/>ai-context/ · plans/ · docs/<br/>memory/ · server-config.md"]
         subgraph SKILLS["Skill / Plugin libraries (vendored — tuỳ chọn)"]
             S1["skill-library A"]
@@ -16,7 +16,7 @@ flowchart TB
         end
     end
 
-    AGENTS["AI Agents<br/>Claude Code · Copilot · Gemini CLI"]
+    AGENTS["AI Agents<br/>Claude Code · Copilot · Codex · Antigravity"]
     subgraph DOWN["Downstream targets (root riêng)"]
         SVCA["{{service-a}} monorepo<br/>path/to/your-repo-a"]
         SVCB["{{service-b}}<br/>path/to/your-repo-b"]

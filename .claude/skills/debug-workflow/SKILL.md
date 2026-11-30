@@ -16,4 +16,4 @@ Service `<repo>` · triệu chứng + khi nào xảy ra · log/stack trace · đ
 5. Đề xuất fix + regression test. DB chỉ được đọc; lệnh ghi → viết SQL cho user tự chạy.
 
 ## Output
-Root cause · fix · cách verify. Ghi bài học dùng chung vào memory ở hub hoặc đưa vào bàn giao.
+Root cause · fix · cách verify. Ghi bài học dùng chung vào memory ở hub; nếu phiên chỉ có repo service hoặc chạy ở cloud, ghi bài học trong bàn giao và gắn nhãn `memory-candidate` cho issue/PR.

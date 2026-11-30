@@ -17,7 +17,7 @@ function Get-WorkspacePath($Root, $RelativePath) {
 
 function Get-ScaffoldFiles($Root) {
   $paths = @(
-    'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', '.github/copilot-instructions.md', 'server-config.example.md',
+    'AGENTS.md', 'CLAUDE.md', '.github/copilot-instructions.md', 'server-config.example.md',
     'ai-context/project-context.md', 'ai-context/prompts/3_system-documentation.md',
     'docs/INDEX.md', 'docs/services-registry.md', 'docs/glossary.md', 'docs/business/README.md',
     'docs/architecture/README.md', 'docs/data-models/README.md', 'docs/api-contracts/README.md',

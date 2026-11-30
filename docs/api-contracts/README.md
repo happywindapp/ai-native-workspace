@@ -19,23 +19,20 @@ description: >-              # mô tả LÀM GÌ + KHI NÀO dùng (agent match t
 - Nội dung markdown bên dưới = instructions + examples + guidelines.
 - Nguồn spec & template: theo vendored skill library bạn dùng (`<skill-repo>/spec/`, `<skill-repo>/template/`).
 
-## 2. `plugin.json` manifest (Claude plugin)
+## 2. File hướng dẫn (instruction files)
 
-Mỗi plugin theo cấu trúc:
+| File | Contract | Validator |
+|------|----------|-----------|
+| `AGENTS.md` | Có block `<!-- BEGIN shared:service-rules -->` … `<!-- END shared:service-rules -->`; < 24 KB | `[agents-md]`, `[agents-md-size]` |
+| `CLAUDE.md` | Có dòng `@AGENTS.md`; chỉ phần đặc thù Claude | `[agents-md]` |
+| `.github/copilot-instructions.md` | Block `gen:service-rules` = bản sao block `service-rules` | `[copilot-sync]` |
+| `.claude/skills/.shared-skills.json` | Đường dẫn → SHA-256 của bản sinh | `sync-claude-skills -Check` |
 
-```text
-plugin-name/
-├── .claude-plugin/plugin.json   # manifest (name, version, skills, commands)
-├── .mcp.json                    # khai báo MCP connector (tool ngoài)
-├── commands/                    # slash command kích hoạt tường minh
-└── skills/                      # domain knowledge nạp tự động
-```
+Repo service: block `shared:hub` do `sync-service-context.ps1` quản lý — xem [service-context](../agents/service-context.md).
 
-## 3. MCP connector (`.mcp.json`)
+## 3. MCP và plugin
 
-- Khai báo MCP server để agent gọi tool ngoài (Slack, Jira, Figma, PDF viewer...).
-- MCP đang kết nối: xem catalog MCP của session (`/mcp` trong Claude Code) — không liệt kê cứng ở đây vì khác nhau theo máy.
-- Plugin Claude Code (nếu máy đã cài) + bảng ý định → plugin: `~/.claude/rules/plugin-routing.md`; gợi ý theo stack ở `CLAUDE.md` mục "Plugin ưu tiên".
+Cấu hình MCP server/plugin là của từng tool và từng máy (vd `.mcp.json`, plugin Claude, extension Copilot), không thuộc contract dùng chung. Workflow dùng chung không được phụ thuộc vào MCP/plugin riêng của một tool.
 
 ## Chưa áp dụng
 

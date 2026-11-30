@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# apply-template.ps1 — fill the AI-Native Workspace template from template.config.json (run once per project).
+# apply-template.ps1 - fill the AI-Native Workspace template from template.config.json (run once per project).
 [CmdletBinding()]
 param(
   [string]$Config,
@@ -24,12 +24,12 @@ function Resolve-Val($v, $services) {
   return [string]$v
 }
 
-# ── scalar replacement map ──
+# -- scalar replacement map --
 $map = [ordered]@{}
 foreach ($p in $cfg.scalars.PSObject.Properties)  { $map["{{$($p.Name)}}"] = [string]$p.Value }
 foreach ($p in $cfg.tokenMap.PSObject.Properties) { $map["{{$($p.Name)}}"] = Resolve-Val $p.Value $cfg.services }
 
-# ── generated blocks ──
+# -- generated blocks --
 $TIERS = 'frontend','bff','gateway','domain','integration','infra'
 function Sort-ByTier($services) {
   # stable: tier order from $TIERS, manifest order within a tier (Sort-Object is NOT stable)
@@ -87,7 +87,7 @@ function New-PluginHintsBlock($cfg) {
   if (-not $lines.Count) { $lines += 'Nothing inferred from services[].stack - add project-specific plugins by hand below this block.' }
   ($lines | ForEach-Object { "- $_" }) -join "`n"
 }
-# ── process *.md files ──
+# -- process *.md files --
 . (Join-Path $PSScriptRoot 'workspace-files.ps1')
 $agentsSource = [IO.File]::ReadAllText((Get-WorkspacePath $Root 'AGENTS.md'))
 foreach ($k in $map.Keys) { $agentsSource = $agentsSource.Replace($k, $map[$k]) }
@@ -124,7 +124,7 @@ Write-Host "apply-template: $($changed.Count) file(s) " -NoNewline -ForegroundCo
 Write-Host $(if ($DryRun) { '(dry-run, not written)' } else { 'updated' }) -ForegroundColor Cyan
 $changed | ForEach-Object { Write-Host "  $($_.Substring($Root.Length+1))" }
 
-# ── stamp template version (survives deleting template.config.json/this script later) ──
+# -- stamp template version (survives deleting template.config.json/this script later) --
 if (-not $DryRun) {
   $ver = if ($cfg.PSObject.Properties.Name -contains 'templateVersion') { [string]$cfg.templateVersion } else { 'unknown' }
   $stamp = "templateVersion=$ver`nappliedAt=$(Get-Date -Format 'yyyy-MM-dd')`n"

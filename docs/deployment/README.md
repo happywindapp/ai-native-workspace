@@ -10,8 +10,8 @@
 | CLI | Cách update | Nguồn |
 |-----|-------------|-------|
 | `claude` (Claude Code) | native installer: `claude update` | tự update |
+| `agy` (Antigravity CLI) | `agy update` | tự update |
 | `codex` | `npm install -g @openai/codex@latest` | npm global |
-| `gemini` | `npm install -g @google/gemini-cli@latest` | npm global |
 | `copilot` | `npm install -g @github/copilot@latest` | npm global |
 
 ```powershell
@@ -19,18 +19,19 @@ pwsh ./scripts/update-ai-clis.ps1            # update thật
 pwsh ./scripts/update-ai-clis.ps1 -DryRun    # xem trước, không cài
 ```
 
-CLI chưa cài → `skipped`; npm lỗi → `error` (exit 1). Cuối chạy in bảng Before/After/Status.
+CLI chưa cài → `skipped`; lệnh update lỗi → `error` (exit 1). Gemini CLI đã bỏ: free tier ngừng hỗ trợ (11/2026), dùng Antigravity. Cuối chạy in bảng Before/After/Status.
 
-## 2. Sinh skills catalog
+## 2. Đồng bộ skills và context
 
-- `python ~/.claude/scripts/generate_catalogs.py --skills` — sinh catalog để agent kích hoạt skill theo `description`.
-- Script lỗi → sửa & chạy lại tới khi pass (luật vận hành).
+- Sau khi sửa `.agents/skills/`: `pwsh scripts/sync-claude-skills.ps1` (hoặc `python3 scripts/sync-claude-skills.py`).
+- Repo service: `scripts/sync-service-context.ps1` — xem [service-context](../agents/service-context.md).
+- Kiểm tra trước khi commit: `scripts/validate-template.ps1` và `scripts/test-template.ps1` (CI chạy cả PowerShell 7 và 5.1).
 
-## 3. Biến môi trường agent (KHÔNG commit secrets — Quy tắc #3)
+## 3. Biến môi trường agent (KHÔNG commit secrets)
 
-Inject qua `~/.claude/settings.json` → `env`. Danh sách biến gom **theo tier** sinh từ
-`template.config.json` — xem [server-config.example.md](../../server-config.example.md) (khối `gen:env`)
-và [Service Registry](../services-registry.md). Giá trị thật sống trong `server-config.md` (gitignored).
+Danh sách biến gom **theo tier** sinh từ `template.config.json` — xem [server-config.example.md](../../server-config.example.md)
+(khối `gen:env`) và [Service Registry](../services-registry.md). Giá trị thật sống trong `server-config.md` (gitignored)
+hoặc secret manager; mỗi tool tự nạp biến theo cơ chế riêng. Tài khoản DB cho agent chỉ có quyền đọc.
 
 ## 4. Cài dev tool
 

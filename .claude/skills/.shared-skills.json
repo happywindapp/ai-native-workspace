@@ -10,11 +10,11 @@
     },
     {
       "path": ".claude/skills/debug-workflow/SKILL.md",
-      "sha256": "53cfa7597b9ee72aa7d90c24ab73f0f46b4ab3cf6432a5d09f6355a244af8015"
+      "sha256": "07957092f730be43dbc839956dc857b84bbf3b1669e5d66c33ad881323503fb6"
     },
     {
       "path": ".claude/skills/feature-workflow/SKILL.md",
-      "sha256": "423fa2c9fde1daede6fdde9198314b58caebc5c2fa2f30b61480e9066a767e56"
+      "sha256": "05393a2af2181280d4532cd801784e9ee473bbcbbe64e5a1a6fa7d1050e7a4f4"
     },
     {
       "path": ".claude/skills/pr-description/SKILL.md",

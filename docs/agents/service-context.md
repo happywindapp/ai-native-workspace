@@ -16,7 +16,8 @@ $service = @{
 ./scripts/sync-service-context.ps1 @service -Check
 ```
 
-- Lệnh cập nhật các block `shared:hub` trong `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` và `.github/copilot-instructions.md` (nhúng sẵn `service-rules` cho Copilot PR Review/CLI). Cấu hình VS Code do từng repo quản lý bằng trình chỉnh sửa Settings (JSONC).
+- Lệnh cập nhật các block `shared:hub` trong `AGENTS.md`, `CLAUDE.md` và `.github/copilot-instructions.md` (nhúng sẵn `service-rules` cho Copilot PR Review/CLI). Cấu hình VS Code do từng repo quản lý bằng trình chỉnh sửa Settings (JSONC).
+- Gộp `permissions.deny` của hub (`.claude/settings.json`) vào `.claude/settings.json` của service: chỉ thêm rule còn thiếu, giữ mọi key/rule sẵn có; file không phải JSON hợp lệ ⇒ dừng và in danh sách rule để thêm tay. Chạy bằng `pwsh` để JSON được format gọn (Windows PowerShell 5.1 thụt lề rộng nhưng vẫn hợp lệ).
 - Skill được phân phối vào `.agents/skills/` và `.claude/skills/`. Lệnh bảo vệ file cùng tên đã có ở service nếu nội dung khác và file chưa thuộc manifest đồng bộ.
 - **Memory tự động theo service:** Mặc định lệnh tự thu thập các bài học trong `ai-context/memory/*.md` có frontmatter `service: workspace` (hoặc `all`) và `service: <ServiceKey>`, giúp agent ở repo service luôn có sẵn bài học liên quan mà không cần liệt kê tay từng file. Nếu repo đích không được phép mang theo memory của hub, truyền thêm `-NoServiceMemory`.
 - `-ContextFile` nhận thêm các file Markdown cần chọn trong `docs/`, `ai-context/project-context.md` hoặc `ai-context/memory/`. Bỏ qua `-ContextFile` để dùng lại danh sách đã lưu trong `.agents/service-context.json`. Truyền `-ContextFile @()` để bỏ các tài liệu chọn tay (kết hợp `-NoServiceMemory` nếu muốn gỡ toàn bộ snapshot).

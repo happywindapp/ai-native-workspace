@@ -18,5 +18,5 @@ description: Quy trình implement feature mới trong workspace này — đọc 
 
 ## 3. Trước khi báo "xong"
 - Self-review toàn diff theo skill `code-quality-gates`; báo `Self-review: N điểm — đã sửa X, còn Y (lý do)`.
-- Bài học dùng chung → `ai-context/memory/` ở hub hoặc ghi vào bàn giao để chuyển về hub.
+- Bài học dùng chung → `ai-context/memory/` ở hub; nếu không có hub trong phiên, ghi vào bàn giao và gắn nhãn `memory-candidate` cho issue/PR.
 - KHÔNG tự `git commit`/`push` — đưa lệnh + message cho user.

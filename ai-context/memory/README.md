@@ -24,7 +24,7 @@ Tên file kebab-case mô tả vấn đề, vd `gotcha-grpc-timeout-default.md`.
 
 ```markdown
 ---
-applies-to: all            # all | claude | codex | gemini | copilot | antigravity
+applies-to: all            # all | claude | codex | copilot | antigravity
 date: YYYY-MM-DD           # ngày phát hiện
 service: workspace         # key trong manifest hoặc workspace
 tags: [git, scaffold]      # từ khóa thường gặp khi tìm
@@ -36,7 +36,7 @@ tags: [git, scaffold]      # từ khóa thường gặp khi tìm
 - **Cách xử lý đúng:** ...
 ```
 
-Ghi một file cho mỗi bài học để các task song song có thể bổ sung độc lập. Mục lục dưới đây dành cho các bài học thường dùng.
+Ghi một file cho mỗi bài học để các task song song có thể bổ sung độc lập, rồi thêm 1 dòng vào mục lục. Mục lục liệt kê **mọi** bài học; validator cảnh báo `[memory-index]` khi thiếu.
 
 ## Mục lục
 

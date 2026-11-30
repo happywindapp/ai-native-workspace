@@ -19,7 +19,7 @@ try {
   $scaffold = Join-Path $fixture 'hub'
   [void][IO.Directory]::CreateDirectory($scaffold)
   $scaffoldFiles = @(Get-ScaffoldFiles $hub | ForEach-Object { $_.FullName.Substring($hub.Length + 1).Replace('\', '/') })
-  $scaffoldFiles += @('template.config.json', 'README.md', '.gitignore', '.gitattributes', '.vscode/settings.json', '.agents/skills/README.md')
+  $scaffoldFiles += @('template.config.json', 'README.md', '.gitignore', '.gitattributes', '.vscode/settings.json', '.claude/settings.json', '.agents/skills/README.md')
   foreach ($skill in (Get-SharedSkillFiles $hub)) {
     $scaffoldFiles += ".agents/skills/$($skill.RelativePath)"
     $scaffoldFiles += ".claude/skills/$($skill.RelativePath)"
@@ -69,7 +69,7 @@ try {
   & (Join-Path $PSScriptRoot 'sync-claude-skills.ps1') -Root $scaffold -Check
 
   $link = Join-Path $scaffold '.claude/skills/fixture-linked'
-  $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+  $linkType = if ($env:OS -eq 'Windows_NT') { 'Junction' } else { 'SymbolicLink' }
   [void](New-Item -ItemType Directory -Path (Join-Path $scaffold '.agents/skills/fixture-linked'))
   [IO.File]::WriteAllText((Join-Path $scaffold '.agents/skills/fixture-linked/SKILL.md'), 'Fixture')
   [void](New-Item -ItemType $linkType -Path $link -Target $fixture)
@@ -94,6 +94,9 @@ try {
   [void][IO.Directory]::CreateDirectory((Split-Path -Parent $serviceVsCode))
   $jsonc = "{`n // Team preferences`n `"editor.tabSize`": 2,`n}`n"
   [IO.File]::WriteAllText($serviceVsCode, $jsonc)
+  $serviceClaude = Join-Path $service '.claude/settings.json'
+  [void][IO.Directory]::CreateDirectory((Split-Path -Parent $serviceClaude))
+  [IO.File]::WriteAllText($serviceClaude, '{"model":"team-model","permissions":{"allow":["Bash(ls *)"],"deny":["Bash(rm -rf *)"]}}')
 
   $fixtureScripts = [IO.Directory]::CreateDirectory((Join-Path $scaffold 'scripts')).FullName
   foreach ($name in 'sync-service-context.ps1', 'workspace-files.ps1') {
@@ -126,6 +129,11 @@ try {
   $copilotService = [IO.File]::ReadAllText((Join-Path $service '.github/copilot-instructions.md'))
   if (-not $copilotService.Contains('DB READ-ONLY')) { throw 'Service Copilot instructions are missing portable service rules' }
   if ([IO.File]::ReadAllText($serviceVsCode) -cne $jsonc) { throw 'Modified service JSONC settings' }
+  $claudeService = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($serviceClaude))
+  if ($claudeService.model -cne 'team-model' -or @($claudeService.permissions.allow) -cnotcontains 'Bash(ls *)') { throw 'Service Claude settings lost existing keys' }
+  foreach ($rule in 'Bash(rm -rf *)', 'Bash(git push *)', 'PowerShell(git push *)') {
+    if (@($claudeService.permissions.deny) -cnotcontains $rule) { throw "Service Claude deny is missing: $rule" }
+  }
 
   $contextPath = Join-Path $service 'ai-context/shared/docs/glossary.md'
   if ((Get-FileHash -LiteralPath $contextPath).Hash -ne (Get-FileHash -LiteralPath (Join-Path $scaffold 'docs/glossary.md')).Hash) {
