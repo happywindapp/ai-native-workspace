@@ -3,41 +3,41 @@
 Khung thư mục (scaffold) để **nhiều AI coding agent** — Claude Code, Gemini CLI, GitHub Copilot, GPT Codex, **Google Antigravity** —
 cùng làm việc trên một hệ **microservices** với **một nguồn tài liệu duy nhất** (`docs/` là single source of truth).
 
-Mỗi AI tự đọc file config của nó khi khởi động (`CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, `.github/copilot-instructions.md`, `.agent/`),
-rồi cùng tra cứu chung `docs/` + `ai-context/`. Khai báo service **một chỗ** trong `template.config.json`, chạy 1 script là điền xong toàn bộ.
-
-> **Google Antigravity** tự nạp `AGENTS.md` + `GEMINI.md` (root) và thư mục `.agent/` (`rules/`, `workflows/`). Xem [`.agent/README.md`](.agent/README.md).
+`AGENTS.md` giữ rule chung. `.agents/skills/` giữ workflow dùng chung. Khi mở trực tiếp repo service, [đồng bộ bootstrap và context đã chọn](docs/agents/service-context.md) vào Git root của service. Xem [ma trận tương thích](docs/agents/tool-compatibility.md) cho Codex, Claude Code, Antigravity, Copilot và Gemini CLI.
 
 ## Vì sao
 
-- **Hết lệch ngữ cảnh giữa các AI** — tất cả đọc cùng `docs/` + `ai-context/`, không mỗi tool một kiểu.
+- **Context dùng chung** — agent tra tài liệu và bài học trong checkout mà phiên làm việc mở.
 - **DRY** — tên/stack/endpoint service khai 1 lần ở manifest; docs khác tham chiếu hoặc sinh tự động.
-- **An toàn để public** — secrets tách ra `server-config.md` (gitignored); template chỉ chứa placeholder.
+- **Cấu hình môi trường** — giữ giá trị thật trong file local; scaffold xử lý `server-config.example.md`.
 
 ## Cấu trúc
 
 ```text
 ai-native-workspace/
-├── CLAUDE.md · GEMINI.md · AGENTS.md       # [auto-load] config từng AI tool
-├── .github/copilot-instructions.md         # [auto-load] Copilot
-├── .agent/                                 # [auto-load] Google Antigravity
-│   ├── rules/                              # rules always-on (context · guardrails · clean-code)
-│   └── workflows/                          # workflows: feature/debug/review/refactor
+├── AGENTS.md                               # ★ RULE DÙNG CHUNG mọi AI (nguồn duy nhất)
+├── CLAUDE.md · GEMINI.md                   # adapter mỏng: `@AGENTS.md` + phần đặc thù tool
+├── .github/copilot-instructions.md         # adapter Copilot (kèm block gen:service-rules)
+├── .github/workflows/                      # CI validate + copilot-setup-steps.yml
+├── .vscode/settings.json                   # tuỳ chọn cho VS Code Local harness
+├── .gitattributes                          # chuẩn hoá LF/CRLF đa nền tảng
+├── .agents/skills/                         # ★ SKILLS DÙNG CHUNG (chuẩn mở SKILL.md, có commit)
+├── .claude/skills/                         # bản sinh từ .agents/skills, có commit
 ├── template.config.json                    # ★ NGUỒN KHAI BÁO DUY NHẤT (services/scalars)
 ├── server-config.example.md                # mẫu env → copy thành server-config.md (gitignored)
 ├── ai-context/
 │   ├── project-context.md                  # đọc đầu tiên: mục tiêu + kiến trúc
 │   ├── working/{sprint-current,issues-open}.md
-│   ├── memory/                             # bài học AI tự ghi
-│   ├── prompts/                            # 6 prompt vận hành + feature/debug/review/refactor
-│   └── skills/                             # ★ SKILLS DÙNG CHUNG mọi AI (chuẩn mở SKILL.md)
+│   ├── memory/                             # bài học dùng chung (frontmatter applies-to/date/service/tags)
+│   └── prompts/                            # 6 prompt vận hành template (init/autofill/sync/onboard)
 ├── docs/                                   # SINGLE SOURCE OF TRUTH
-│   ├── INDEX.md · glossary.md · services-registry.md
+│   ├── INDEX.md · glossary.md · services-registry.md · agents/
 │   └── business/ architecture/ data-models/ api-contracts/
 │       security/ deployment/ diagrams/ decisions/
 ├── scripts/
 │   ├── apply-template.ps1                  # điền template từ manifest
-│   └── link-shared-skills.ps1              # junction skills → mọi AI tool (chạy 1 lần/clone)
+│   ├── sync-claude-skills.{ps1,py}         # sinh bản Claude từ nguồn chung (PowerShell / Python 3)
+│   └── sync-service-context.ps1            # phân phối rule, skills, memory vào Git root service
 └── note.md
 ```
 
@@ -59,7 +59,7 @@ ai-native-workspace/
    powershell -ExecutionPolicy Bypass -File scripts/apply-template.ps1
    ```
 
-   Script thay token `{{...}}` trong mọi `.md`, **tự sinh** bảng Service Registry + env theo tier, và stamp
+   Script thay token `{{...}}` trong danh sách file scaffold, **tự sinh** bảng Service Registry + env theo tier, và stamp
    `.template-version` (ghi `templateVersion` lấy từ manifest + ngày apply — file này **có commit**, không xoá,
    để lần sau biết project đang ở bản template nào khi cần merge nâng cấp).
 
@@ -70,18 +70,11 @@ ai-native-workspace/
    # hoặc: powershell -ExecutionPolicy Bypass -File scripts/validate-template.ps1
    ```
 
-   Báo lỗi nếu còn sót token dự án chưa điền (chỉ tính là lỗi SAU khi đã có `.template-version`) hoặc link chết
-   trong `docs/INDEX.md`; báo info (không chặn) cho token lúc-dùng, skill thiếu `SKILL.md`, hay skill có frontmatter
-   ngoài chuẩn `name`+`description`.
+   Validator kiểm token dự án sau khi apply, link ở các index, adapter và bản skills sinh cho Claude.
 
-4. **Link skills dùng chung** (1 lần sau mỗi clone):
+4. **Đồng bộ khi thay đổi.** Sau khi sửa skill, chạy `pwsh scripts/sync-claude-skills.ps1` (hoặc `python3 scripts/sync-claude-skills.py` trên Linux/cloud không có `pwsh`). Đưa nguồn và bản sinh vào cùng thay đổi. Nếu dùng repo service riêng, làm theo [hướng dẫn đồng bộ context](docs/agents/service-context.md).
 
-   ```bash
-   pwsh scripts/link-shared-skills.ps1
-   ```
-
-5. **Rà soát & commit.** Có thể xoá `template.config.json` + `scripts/apply-template.ps1` nếu không cần điền lại —
-   giữ lại `.template-version` (đã stamp ở bước 2) và `scripts/validate-template.ps1`.
+5. **Rà soát và commit.** Giữ `template.config.json` để sinh lại các bảng và đồng bộ service. Giá trị inline được điền khi file còn token; khi đổi giá trị đã điền, cập nhật các chỗ sử dụng tương ứng. Giữ `.template-version` để biết bản scaffold đã apply.
 
 ## Cơ chế
 
@@ -110,85 +103,24 @@ Service phân theo tầng vai trò — map được mọi hệ microservice, kh�
 
 ## Skills dùng chung (chuẩn mở SKILL.md)
 
-Skill viết **1 lần** ở `ai-context/skills/` — mọi AI tool cùng đọc qua junction (chuẩn mở [Agent Skills](https://developers.openai.com/codex/skills), Anthropic công bố 12/2025, Codex/Copilot/Gemini/Antigravity đều adopt):
+Sửa skill ở [`.agents/skills/`](.agents/skills/README.md). Bản sinh `.claude/skills/` được Git theo dõi để phiên trên checkout sạch có các workflow. CI kiểm drift (lệch nội dung) trên Windows và Linux.
 
-| Junction (gitignored) | Tool đọc |
-| --- | --- |
-| `.agents/skills/` | GPT Codex CLI, Copilot CLI |
-| `.claude/skills/` | Claude Code |
-| `.github/skills/` | Copilot (VS Code agent mode) |
-| `.agent/skills/` | Google Antigravity |
-| `.gemini/skills/` | Gemini CLI |
+### Nâng cấp từ 1.1.0 trở về trước
 
-- Junction KHÔNG commit (gitignore) → clone mới chạy lại `scripts/link-shared-skills.ps1`. Chỉ `ai-context/skills/` vào git.
-- Skill phải "thuần chuẩn mở" (frontmatter chỉ `name` + `description`) để chạy mọi tool. Chi tiết: [`ai-context/skills/README.md`](ai-context/skills/README.md).
-- Caveat: tính năng server-side (Copilot cloud agent trên github.com) không thấy junction — cần thì commit bản thật riêng vào `.github/skills/`.
+1. Merge các file template mới và giữ dữ liệu dự án đã điền, settings riêng, memory riêng và skills tự viết.
+2. Nếu `.agents/skills` vẫn trỏ tới `ai-context/skills`, chuyển các skill muốn giữ vào thư mục thật `.agents/skills/`. Rà các link cũ `.github/skills`, `.gemini/skills`, `.agent/skills` và dọn link còn trỏ đến bản cũ sau khi đã kiểm tra target.
+3. Bỏ rule ignore `.claude/skills` trong project đích. Nếu `.claude/skills` đang là junction cũ trỏ đúng nguồn, chạy `pwsh scripts/sync-claude-skills.ps1 -MigrateJunction`. Với thư mục thật đang có skill riêng, giữ các skill đó và xử lý file trùng tên trước khi đồng bộ.
+4. Chạy `pwsh scripts/validate-template.ps1` rồi thực hiện [smoke test](docs/agents/tool-compatibility.md#smoke-test-từ-checkout-sạch) trong phiên mới. Rà cấu hình cá nhân nếu đã từng lưu protocol onboarding cũ ở mức global.
 
-### Migrate project ĐÃ apply template cũ (chưa có skills)
+## Workflow đa-AI
 
-**Phần A — copy + merge + link (làm 1 lần/project, không cần prompt):**
-
-1. Copy 2 thứ mới từ template sang project:
-
-   ```powershell
-   robocopy c:\_work-template\ai-context\skills <project>\ai-context\skills /E
-   copy c:\_work-template\scripts\link-shared-skills.ps1 <project>\scripts\
-   ```
-
-2. Merge tay các file đã điền token (KHÔNG copy đè — project cũ đã apply token thật):
-   - `.gitignore` → thêm block 5 dòng junction (`.agents/.claude/.github/.agent/.gemini` + `/skills/`).
-   - `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.agent/README.md` → mỗi file 1–2 dòng về skills (xem diff commit skills ở repo template).
-   - Prompts 1, 2, 4, 5 → copy đè được; **prompt 6 chỉ merge dòng skills** (file đã điền tên service thật).
-   - Mẹo: mở AI agent tại project và yêu cầu *"merge các thay đổi skills từ c:\_work-template vào project này, giữ nguyên nội dung đã điền"*.
-
-3. Tạo junction:
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\link-shared-skills.ps1
-   ```
-
-**Phần B — prompt nào cần gọi sau đó:**
-
-| Prompt | Gọi? | Lý do |
-| --- | --- | --- |
-| 1 init | ❌ | Khung đã có; skills dir đã copy ở Phần A |
-| 2 autofill | ✅ duy nhất đáng gọi | Chỉ phần mục tiêu skills: chưng cất kiến thức domain lặp lại từ docs/readme/code thành skill trong `ai-context/skills/` |
-| 3 system-doc | ❌ | Không liên quan skills |
-| 4 sync-docs | ❌ chưa cần | Chạy định kỳ như thường lệ — đã tự kiểm tra skill drift |
-| 5 remember-structure | ⚠️ 1 lần/TOOL, không per-project | Claude Code đã có trong `~/.claude/CLAUDE.md`; Gemini/Copilot/Codex/Antigravity chạy lại 1 lần để global config học phần skills |
-| 6 onboard | ❌ | Protocol global không đổi — skills tự nạp qua junction |
-
-## Workflow đa-AI (prompts)
-
-`ai-context/prompts/` chứa các prompt copy-paste theo vòng đời:
-
-| # | Prompt | Khi nào |
-|---|--------|---------|
-| 1 | `init-ai-native-workspace` | Dựng khung (1 lần) |
-| 2 | `autofill-workspace-from-codebase` | Điền docs từ code (bootstrap) |
-| 3 | `system-documentation` | Sinh tài liệu hệ thống đa repo |
-| 4 | `sync-docs-from-context` | Re-sync docs khi drift (event-driven) |
-| 5 | `remember-standard-structure-to-memory` | Lưu cấu trúc vào memory mỗi AI (1 lần/AI) |
-| 6 | `onboard-read-context` | Lưu protocol đọc-context (1 lần/AI → tự áp dụng mỗi phiên) |
-
-### Sau khi apply template vào 1 project — prompt nào chạy lại?
-
-**KHÔNG chạy lại cả 6 mỗi project.** Run-matrix:
-
-| Prompt | Chạy lại trong project? | Vì sao |
-|--------|-------------------------|--------|
-| 1 `init` | ❌ Không | Khung đã dựng khi copy scaffold + `apply-template.ps1`. Chạy lại chỉ tạo trùng. |
-| 2 `autofill` | 🟡 Tùy chọn | Phần lõi thường đã điền tay (project-context, glossary, architecture, api-contracts, data-models, services-registry từ code/README thật). Còn thiếu thì điền nốt `docs/business/`, `docs/security/`, `docs/deployment/` + merge `FE/README.md` — làm trực tiếp được, khỏi "gọi prompt". |
-| 3 `system-documentation` | 🟡 Độc lập | Chỉ chạy khi muốn **1 file tổng hợp** `SYSTEM_DOCUMENTATION.md` (TOC + build/run + E2E + C4/sequence). Khác với `docs/` phân mảnh. |
-| 4 `sync-docs` | ❌ Chưa cần | Chạy **định kỳ** khi code drift khỏi docs. Docs vừa tạo chưa lệch → để dành. |
-| 5 `remember-structure` | ❌ Không (per-project) | Setup **1-lần / mỗi AI tool ở mức GLOBAL**, không per-project. Claude Code đã có sẵn trong `~/.claude/CLAUDE.md` (mục *"Standard Multi-AI Project Structure"*). Chỉ chạy khi onboard tool mới (Gemini/Copilot/Codex). |
-| 6 `onboard-read-context` | ❌ Không (per-project) | Cũng **1-lần ở mức GLOBAL**. Protocol "đọc `project-context.md` trước khi code" đã ở global config → AI tự áp dụng mỗi session. |
-
-**Tóm lại:** sau khi apply template, mặc định **bỏ qua 1/4/5/6**; chỉ cân nhắc hoàn tất phần thiếu của **2** (làm tay) và optional **3**. Prompt **5 & 6 là 1-lần-cho-mỗi-tool, KHÔNG per-project** — với Claude đã nằm sẵn trong `~/.claude/`.
+- `ai-context/prompts/` giữ các prompt vận hành theo nhu cầu. Dùng prompt 2 khi cần điền docs từ source, prompt 3 khi cần tổng hợp hệ thống, prompt 4 khi docs lệch với thay đổi.
+- Lần đầu mở repo hoặc đổi runtime, dùng prompt 6 để kiểm tra discovery. Prompt 5 hướng dẫn tra và ghi memory theo task.
+- Trạng thái task theo issue/PR. Khi chuyển agent, giữ repo và branch/SHA, việc đã làm, kết quả kiểm tra và bước tiếp theo ở cùng một nơi.
 
 ## Quy ước & an toàn
 
 - Tài liệu sống ở `docs/`, **không nhân bản** trong từng repo.
 - `server-config.md` (giá trị thật) **không bao giờ commit** — đã có trong [`.gitignore`](.gitignore). Dùng `server-config.example.md` làm mẫu.
 - Vendored skill/plugin repos đã gitignore — clone riêng hoặc dùng git submodule.
-- DB read-only cho agent; agent không tự `git commit`/`push` (xem guardrails trong `CLAUDE.md`).
+- DB read-only cho agent; agent không tự `git commit`/`push` (xem guardrails trong `AGENTS.md`).

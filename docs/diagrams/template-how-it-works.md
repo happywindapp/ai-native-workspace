@@ -1,7 +1,7 @@
 # AI-Native Workspace — Cách hoạt động
 
 > Bộ sơ đồ giới thiệu template **AI-Native Workspace**: một "buồng lái" điều phối nhiều AI coding agent
-> (Claude Code · Gemini CLI · GitHub Copilot · GPT Codex) làm việc trên cùng một hệ microservices,
+> (Claude Code · Gemini CLI · GitHub Copilot · GPT Codex · Google Antigravity) làm việc trên cùng một hệ microservices,
 > với **một nguồn tài liệu duy nhất** (`docs/` = single source of truth).
 
 ---
@@ -22,7 +22,7 @@ flowchart LR
 
     subgraph BRAIN["🟩 2 · BUỒNG LÁI AI (Knowledge Hub)"]
         direction TB
-        CONFIG["AI config (mỗi tool 1 file)<br/>CLAUDE.md · GEMINI.md · AGENTS.md · copilot"]
+        CONFIG["AGENTS.md ⭐ rule chung<br/>+ adapter CLAUDE.md · GEMINI.md · copilot<br/>+ .agents/skills (skill chung)"]
         CTX["ai-context/<br/>project-context · working · memory · prompts"]
         DOCS["docs/  ⭐ SINGLE SOURCE OF TRUTH<br/>business · architecture · data-models<br/>api-contracts · security · deployment · ADR"]
         CONFIG -.đọc chung.-> DOCS
@@ -48,7 +48,8 @@ flowchart LR
     SCRIPT ==>|"điền {{token}}"| CTX
     SCRIPT ==>|"sinh Service Registry"| DOCS
 
-    CONFIG ==>|auto-load lúc khởi động| AIS
+    CONFIG ==>|discovery theo repo và runtime| AIS
+    CONFIG -.đồng bộ rule và skills.-> TARGETS
     DOCS   ==>|tra cứu chung| AIS
     CTX    ==>|memory + prompts| AIS
 
@@ -83,7 +84,7 @@ flowchart TB
     subgraph AFTER["✅ CÓ template AI-Native Workspace"]
         direction TB
         A1["Mọi AI đọc chung<br/>docs/ + ai-context/"]
-        A2["docs/ = single source<br/>of truth, không nhân bản"]
+        A2["docs/ là nguồn chung<br/>service nhận snapshot đã chọn"]
         A3["Khai 1 lần ở manifest<br/>→ DRY, tự sinh bảng"]
         A4["server-config.md gitignored<br/>template chỉ có placeholder"]
     end
@@ -118,7 +119,7 @@ sequenceDiagram
     Note over Dev,S: GIAI ĐOẠN 1 — Khởi tạo (1 lần)
     Dev->>M: Khai services / scalars / datastores
     Dev->>S: pwsh scripts/apply-template.ps1
-    S->>H: Thay {{token}} trong mọi .md
+    S->>H: Thay {{token}} trong file scaffold
     S->>H: Tự sinh Service Registry + env theo tier
     end
 
@@ -132,9 +133,9 @@ sequenceDiagram
     rect rgb(255,243,207)
     Note over Dev,T: GIAI ĐOẠN 3 — Làm việc hằng ngày
     Dev->>AI: Yêu cầu (feature / debug / review)
-    AI->>H: Đọc project-context → docs/ → sprint hiện tại
+    AI->>H: Đọc project-context, docs theo task và issue/PR
     AI->>T: Implement / sửa / review code
-    AI->>H: Ghi memory + cập nhật working/
+    AI->>H: Ghi bài học dùng chung và bàn giao ở issue/PR
     Note over AI,H: Khi contract đổi → prompt 4 re-sync docs
     end
 ```
@@ -155,7 +156,7 @@ flowchart LR
 
     ENG{{"apply-template.ps1<br/>resolver"}}
 
-    subgraph OUT["Mọi file .md trong hub"]
+    subgraph OUT["File scaffold đã khai báo"]
         direction TB
         T1["{{workspace-root}} → giá trị thật"]
         T2["{{service-x}} → tên service (qua tokenMap)"]
@@ -217,8 +218,8 @@ flowchart TB
 flowchart LR
     P1["1 · init<br/>Dựng khung"] --> P2["2 · autofill<br/>Điền docs từ code"]
     P2 --> P3["3 · system-docs<br/>Tài liệu đa repo"]
-    P3 --> P5["5 · remember<br/>Lưu cấu trúc vào memory"]
-    P5 --> P6["6 · onboard<br/>Protocol đọc-context"]
+    P3 --> P5["5 · remember<br/>Tra và ghi memory"]
+    P5 --> P6["6 · onboard<br/>Kiểm tra discovery"]
     P6 --> DAILY{{"Làm việc hằng ngày<br/>feature · debug · review · refactor"}}
     DAILY --> P4["4 · sync-docs<br/>Re-sync khi drift"]
     P4 -.docs luôn tươi.-> DAILY

@@ -10,10 +10,10 @@
 | Skill | Folder + `SKILL.md`, năng lực AI nạp động theo `description` |
 | Plugin | Bó skill + commands + connectors cho 1 vai trò |
 | MCP | Model Context Protocol — chuẩn kết nối AI tới tool ngoài qua `.mcp.json` |
-| Catalog | Danh mục skill sinh bởi `generate_catalogs.py`, agent đọc để kích hoạt |
-| Hook | Script tự động chạy before/after event, cấu hình trong `settings.json` |
+| Progressive disclosure | Cơ chế chỉ nạp `name` + `description` của skill trước; nội dung `SKILL.md` chỉ nạp khi kích hoạt |
+| Hook | Script tự động chạy before/after event, cấu hình trong settings của tool |
 | Agent / subagent | Tác nhân chuyên trách (planner, tester, code-reviewer...) trong workflow |
-| Memory | Bài học file-based ở `~/.claude/projects/<workspace>/memory/`, index `MEMORY.md` |
+| Shared memory | Bài học dùng chung mọi AI trong `ai-context/memory/*.md` (khác memory cá nhân riêng từng tool) |
 | Downstream target | Project thật hub điều khiển AI làm việc lên (các hệ thống của bạn) |
 | Work-context path | Git root của project đang sửa; truyền cho subagent thay vì CWD |
 

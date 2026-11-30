@@ -1,11 +1,10 @@
 # Issues & Blockers đang mở
 
-> Bugs và blockers chưa giải quyết. Cập nhật khi tạo hoặc đóng issue.
+> **Nguồn chân lý = tracker ngoài** (GitHub Issues / Azure DevOps / Jira — cấu hình ở `docs/agents/issue-tracker.md`).
+> File này CHỈ chứa link + query lọc. KHÔNG chép issue vào đây (2 nguồn sẽ lệch nhau).
 
-| ID | Mức độ | Mô tả | Service | Trạng thái |
-|----|--------|-------|---------|-----------|
-| _(#1)_ | _(high/med/low)_ | _(mô tả ngắn)_ | _(repo)_ | open |
+## Tracker
 
-## Blockers
-
-- _(điều gì đang chặn tiến độ, cần ai gỡ)_
+- Board / danh sách: _(link tracker của project)_
+- Issue đang mở: _(query, vd `gh issue list --state open`)_
+- Blocker: _(query/label, vd `gh issue list --label blocker`)_

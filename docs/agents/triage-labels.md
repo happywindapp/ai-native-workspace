@@ -1,15 +1,13 @@
-# Triage Labels
+# Nhãn phân loại Issue (Triage Labels)
 
-The skills speak in terms of five canonical triage roles. This file maps those roles to the actual label strings used in this repo's issue tracker.
+Bảng ánh xạ giữa 5 vai trò phân loại chuẩn mà AI agent hiểu và tên nhãn (label) thực tế trên issue tracker của dự án.
 
-| Label in mattpocock/skills | Label in our tracker | Meaning                                  |
-| -------------------------- | -------------------- | ---------------------------------------- |
-| `needs-triage`             | `needs-triage`       | Maintainer needs to evaluate this issue  |
-| `needs-info`               | `needs-info`         | Waiting on reporter for more information |
-| `ready-for-agent`          | `ready-for-agent`    | Fully specified, ready for an AFK agent  |
-| `ready-for-human`          | `ready-for-human`    | Requires human implementation            |
-| `wontfix`                  | `wontfix`            | Will not be actioned                     |
+| Vai trò chuẩn | Nhãn trên tracker dự án | Ý nghĩa |
+| :--- | :--- | :--- |
+| `needs-triage` | `needs-triage` | Issue mới tạo, chờ maintainer/lead đánh giá mức độ và phạm vi |
+| `needs-info` | `needs-info` | Chờ người báo bổ sung log, bước tái hiện hoặc quy tắc nghiệp vụ |
+| `ready-for-agent` | `ready-for-agent` | Đã chốt rõ spec + acceptance criteria, AI agent có thể tự thực thi |
+| `ready-for-human` | `ready-for-human` | Cần con người xử lý trực tiếp (quyết định kiến trúc, hạ tầng, quyền hạn) |
+| `wontfix` | `wontfix` | Không thực hiện (ngoài phạm vi hoặc trùng lặp) |
 
-When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
-
-Edit the right-hand column to match whatever vocabulary you actually use.
+Khi workflow hoặc user yêu cầu gắn nhãn theo vai trò (ví dụ gắn nhãn sẵn sàng cho agent), dùng đúng chuỗi ở cột **Nhãn trên tracker dự án**. Sửa cột thứ hai cho khớp bộ label thực tế của GitHub / Azure DevOps / Jira trong dự án.

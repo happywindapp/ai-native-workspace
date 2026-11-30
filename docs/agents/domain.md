@@ -1,35 +1,25 @@
-# Domain Docs
+# Quy ước Tài liệu Domain (Domain Docs)
 
-How the engineering skills should consume this repo's domain documentation when exploring the codebase.
+Cách mọi AI agent và workflow skills đọc/ghi tài liệu nghiệp vụ trong workspace này.
 
-**Layout: single-context.** ⚠️ Repo-specific deviation: ADRs live in **`docs/decisions/`** (this template's standard structure), NOT `docs/adr/`. Wherever a skill says `docs/adr/`, read/write `docs/decisions/` instead.
+> **Quy ước đường dẫn ADR:** Quyết định kiến trúc (ADR) luôn nằm tại **`docs/decisions/`** (KHÔNG dùng `docs/adr/`). Nếu một skill hoặc prompt nhắc tới `docs/adr/`, luôn ánh xạ sang `docs/decisions/`.
 
-## Before exploring, read these
+## Thứ tự đọc trước khi khám phá mã nguồn
 
-- **`CONTEXT.md`** at the repo root (if absent, `ai-context/project-context.md` is the closest equivalent — read it for project overview, but domain vocabulary belongs in `CONTEXT.md` once it exists).
-- **`docs/decisions/`** — read ADRs that touch the area you're about to work in.
-- **`docs/glossary.md`** — existing domain vocabulary; keep it and `CONTEXT.md` consistent.
+1. **`ai-context/project-context.md`** — mục tiêu dự án, kiến trúc tổng quan và danh sách downstream repos.
+2. **`docs/glossary.md`** — từ điển thuật ngữ domain, viết tắt và tên riêng chuẩn của hệ thống.
+3. **`docs/business/`** — quy tắc nghiệp vụ, luồng xử lý và edge cases liên quan tới task.
+4. **`docs/decisions/`** — các ADR đã chốt trong phạm vi module sắp chạm tới.
 
-If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The producer skill (`/grill-with-docs`) creates them lazily when terms or decisions actually get resolved.
+Không tạo thêm file `CONTEXT.md` ở thư mục gốc repo (tránh trùng lặp với `ai-context/project-context.md` + `docs/glossary.md` và tuân thủ quy tắc đặt file Markdown của `AGENTS.md`). Nếu đang mở trực tiếp repo service riêng, đọc các bản snapshot tương ứng dưới `ai-context/shared/` được liệt kê trong `AGENTS.md`.
 
-## File structure
+## Dùng thống nhất từ vựng trong Glossary
 
-```
-/
-├── CONTEXT.md                 ← created lazily by /grill-with-docs
-├── ai-context/project-context.md   ← project overview (read first per template rules)
-├── docs/decisions/            ← ADRs (this repo's equivalent of docs/adr/)
-└── docs/glossary.md           ← domain terms
-```
+- Khi đặt tên khái niệm nghiệp vụ trong code, DTO, test, PR/issue hay tài liệu, dùng đúng thuật ngữ đã định nghĩa tại `docs/glossary.md`.
+- Không tự đổi sang từ đồng nghĩa tuỳ hứng. Nếu gặp khái niệm nghiệp vụ mới chưa có trong `docs/glossary.md`, xác nhận với user rồi bổ sung vào `docs/glossary.md`.
 
-## Use the glossary's vocabulary
+## Cảnh báo khi mâu thuẫn với ADR hiện hành
 
-When your output names a domain concept (in an issue title, a refactor proposal, a hypothesis, a test name), use the term as defined in `CONTEXT.md` / `docs/glossary.md`. Don't drift to synonyms the glossary explicitly avoids.
+Nếu hướng giải quyết hoặc yêu cầu mới đi ngược lại một quyết định đã chốt trong `docs/decisions/`, nêu rõ cho user trước khi sửa code thay vì âm thầm ghi đè:
 
-If the concept you need isn't in the glossary yet, that's a signal — either you're inventing language the project doesn't use (reconsider) or there's a real gap (note it for `/grill-with-docs`).
-
-## Flag ADR conflicts
-
-If your output contradicts an existing ADR in `docs/decisions/`, surface it explicitly rather than silently overriding:
-
-> _Contradicts ADR-0007 (event-sourced orders) — but worth reopening because…_
+> _Lưu ý: Hướng này khác với `ADR-0007` (xử lý bất đồng bộ qua queue) vì... — xác nhận có mở ADR mới để thay thế không?_

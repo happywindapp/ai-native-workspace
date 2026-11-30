@@ -4,6 +4,7 @@ server-config.md
 .env.*
 *.local
 secrets.*
+.claude/settings.local.json
 
 # Vendored skill/plugin repos (clone separately or use submodules)
 git_repo_1/
@@ -13,6 +14,10 @@ git_repo_3/
 # Personal working notes / reports
 plans/reports/*
 !plans/reports/.gitkeep
+
+# CHỈ repo template (public): không commit Documents cá nhân. Project thật XOÁ 2 dòng dưới để commit Documents/
+Documents/*
+!Documents/.gitkeep
 
 # Office / temp artifacts
 *.xlsx
@@ -33,12 +38,8 @@ __pycache__/
 vendor/
 target/
 
-# Junction skills đa-AI (tạo bởi scripts/link-shared-skills.ps1) — KHÔNG commit, nguồn thật ở ai-context/skills/
-.agents/skills/
-.claude/skills/
-.github/skills/
-.agent/skills/
-.gemini/skills/
+# Skills dùng chung và bản sinh cho Claude đều được Git theo dõi.
+.claude/agent-memory/
 
 # Bản đóng gói skill cá nhân/nội bộ — repo template là PUBLIC, KHÔNG commit
 ai-context/skills-zips/
@@ -47,6 +48,7 @@ ai-context/skills-zips/
 .DS_Store
 Thumbs.db
 .idea/
-.vscode/
+.vscode/*
+!.vscode/settings.json
 .antigravity/
-# NOTE: .agent/ (rules + workflows) IS committed — it's Antigravity template content, not local state.
+.serena/

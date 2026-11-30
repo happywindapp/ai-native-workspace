@@ -1,0 +1,115 @@
+[CmdletBinding()]
+param(
+  [Parameter(Mandatory)][string]$TargetRoot,
+  [Parameter(Mandatory)][ValidatePattern('^[a-z0-9]+(?:-[a-z0-9]+)*$')][string]$ServiceKey,
+  [string[]]$ContextFile = @(),
+  [switch]$NoServiceMemory,
+  [switch]$Check
+)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'workspace-files.ps1')
+$hub = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).ProviderPath
+$target = (Resolve-Path -LiteralPath $TargetRoot).ProviderPath
+$gitRoot = git -C $target rev-parse --show-toplevel
+if ($LASTEXITCODE -ne 0 -or (Resolve-Path -LiteralPath $gitRoot).ProviderPath -ne $target -or $hub -eq $target) {
+  throw 'TargetRoot must be the Git root of a separate service repository.'
+}
+
+$config = Get-Content -LiteralPath (Join-Path $hub 'template.config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($ServiceKey -cnotin @($config.services | ForEach-Object { $_.key })) { throw "Unknown service key: $ServiceKey" }
+
+$manifest = '.agents/service-context.json'
+$manifestPath = Get-WorkspacePath $target $manifest
+if (-not $PSBoundParameters.ContainsKey('ContextFile') -and (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+  $state = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($manifestPath))
+  if ($state.PSObject.Properties['manualContext']) {
+    $ContextFile = @($state.manualContext)
+  } else {
+    # Older manifests did not distinguish explicit memory from automatic selection.
+    $ContextFile = @($state.files | Where-Object {
+      $_.path -clike 'ai-context/shared/*' -and $_.path -cnotlike 'ai-context/shared/ai-context/memory/*'
+    } | ForEach-Object { $_.path.Substring('ai-context/shared/'.Length) })
+  }
+}
+$manualContext = @($ContextFile | Where-Object { $_ } | Sort-Object -Unique)
+if (-not $NoServiceMemory) {
+  $ContextFile = @(@($ContextFile) + @(Get-ServiceMemoryPaths $hub $ServiceKey))
+}
+
+$files = @{}
+foreach ($file in (Get-SharedSkillFiles $hub)) {
+  $files[".agents/skills/$($file.RelativePath)"] = $file.Source
+  $files[".claude/skills/$($file.RelativePath)"] = $file.Source
+}
+$snapshot = @(
+  foreach ($relativePath in ($ContextFile | Where-Object { $_ } | Sort-Object -Unique)) {
+    if ($relativePath -cnotmatch '^(?:docs/(?:[^/]+/)*[^/]+\.md|ai-context/(?:project-context\.md|memory/[^/]+\.md))$' -or
+        $relativePath -match '(?:^|/)(?:\.[^/]+|server-config\.md|secrets\.[^/]*|[^/]*\.local)(?:/|$)') {
+      throw "Context file must be a project doc or shared memory note: $relativePath"
+    }
+    $source = Get-WorkspacePath $hub $relativePath
+    $files["ai-context/shared/$relativePath"] = $source
+    [pscustomobject]@{ Path = $relativePath; Hash = Get-WorkspaceFileHash $source }
+  }
+)
+
+function Get-ManagedBlockUpdate($RelativePath, $Body) {
+  $path = Get-WorkspacePath $target $RelativePath
+  $start = '<!-- BEGIN shared:hub -->'
+  $end = '<!-- END shared:hub -->'
+  $current = if (Test-Path -LiteralPath $path) { [IO.File]::ReadAllText($path) } else { '' }
+  $pattern = '(?ms)^' + [regex]::Escape($start) + '\r?\n.*?^' + [regex]::Escape($end) + '(?=\r?$)'
+  $starts = [regex]::Matches($current, [regex]::Escape($start)).Count
+  $ends = [regex]::Matches($current, [regex]::Escape($end)).Count
+  $newline = if ($current.Contains("`r`n")) { "`r`n" } else { "`n" }
+  $block = "$start`n$($Body.TrimEnd())`n$end" -replace '\r?\n', $newline
+  if ($starts -eq 1 -and $ends -eq 1 -and $current -match $pattern) {
+    $updated = [regex]::Replace($current, $pattern, { param($match) $block })
+  } elseif (-not $starts -and -not $ends) {
+    if ($RelativePath -in @('CLAUDE.md', 'GEMINI.md') -and $current -match '(?m)^@(?:\./)?AGENTS\.md\s*$') {
+      $updated = $current
+    } else {
+      $prefix = if ($current) { $current.TrimEnd("`r", "`n") + $newline + $newline } else { '' }
+      $updated = $prefix + $block + $newline
+    }
+  } else {
+    throw "Malformed shared block in $RelativePath."
+  }
+  if ($updated -cne $current) { [pscustomobject]@{ Path = $path; Text = $updated } }
+}
+
+$portableRules = Get-PortableServiceRules ([IO.File]::ReadAllText((Get-WorkspacePath $hub 'AGENTS.md')))
+$body = @"
+## Shared project context
+
+- Service key: $ServiceKey.
+- Read this repository's README and the task issue or PR before changing code.
+- Search relevant docs and memory by service key, topic or error string.
+- If a required document is missing, ask for the hub reference before deciding its contract.
+- Use the project workflow skills. For handoff, record repo and branch or SHA, completed work, verification, and next step in the issue or PR.
+
+$portableRules
+"@
+if ($snapshot.Count) {
+  $body += "`n`n### Shared context snapshot`n`n"
+  $body += ($snapshot | ForEach-Object {
+    "- [$($_.Path)](ai-context/shared/$($_.Path)) (SHA-256 $($_.Hash))"
+  }) -join "`n"
+}
+$copilotBody = "Read the repository root AGENTS.md and linked snapshot files for full context.`n`n$portableRules"
+$updates = @(
+  Get-ManagedBlockUpdate 'AGENTS.md' $body
+  Get-ManagedBlockUpdate 'CLAUDE.md' '@AGENTS.md'
+  Get-ManagedBlockUpdate 'GEMINI.md' '@AGENTS.md'
+  Get-ManagedBlockUpdate '.github/copilot-instructions.md' $copilotBody
+)
+if ($Check -and $updates.Count) { throw 'Service project instructions are missing or out of date.' }
+
+$managedPattern = '^(?:(?:\.agents|\.claude)/skills/[^/]+/.+|ai-context/shared/(?:docs/.+|ai-context/(?:project-context\.md|memory/[^/]+\.md)))$'
+Sync-WorkspaceFiles $target $files $manifest $managedPattern -Check:$Check -ManualContext $manualContext
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+foreach ($update in $updates) {
+  [void][IO.Directory]::CreateDirectory((Split-Path -Parent $update.Path))
+  [IO.File]::WriteAllText($update.Path, $update.Text, $utf8NoBom)
+}
+Write-Host "Service context is in sync ($ServiceKey)."

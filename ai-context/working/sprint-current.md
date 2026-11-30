@@ -1,22 +1,18 @@
 # Sprint hiện tại
 
-> Trạng thái công việc đang làm. Cập nhật mỗi ngày / mỗi sprint.
-> Inject vào prompt khi cần AI hiểu context công việc hiện tại.
+> Bối cảnh và mục tiêu cấp Sprint (cập nhật đầu sprint hoặc khi đổi kế hoạch chung).
+> Tiến độ chi tiết và bàn giao từng task ghi trực tiếp tại Issue/PR tương ứng — KHÔNG append log từng task vào file này trên nhánh feature để tránh merge conflict khi nhiều AI làm song song.
 
 - **Sprint:** _(số / tên)_
 - **Khoảng thời gian:** _(start → end)_
 - **Mục tiêu sprint:** _(1 câu)_
 
-## Task list
+## Hạng mục trọng tâm
 
-- [ ] _(task 1)_
-- [ ] _(task 2)_
-- [ ] _(task 3)_
+- [ ] _(hạng mục 1)_
+- [ ] _(hạng mục 2)_
+- [ ] _(hạng mục 3)_
 
-## Đang làm (in progress)
+## Ghi chú điều phối Sprint
 
-- _(ai đang làm gì)_
-
-## Đã xong (done)
-
-- _(...)_
+- _(ràng buộc chung, lịch freeze, thứ tự release liên service nếu có)_

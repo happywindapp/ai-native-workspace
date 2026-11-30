@@ -1,3 +1,9 @@
+---
+applies-to: claude
+date: 2026-11-17
+service: workspace
+tags: [claude, plugins, lsp, hooks]
+---
 # Claude Code plugins: định tuyến tự động theo ý định
 
 **Áp dụng:** chỉ Claude Code. Codex / Gemini / Copilot / Antigravity bỏ qua, nhưng biết để không đề xuất trùng.

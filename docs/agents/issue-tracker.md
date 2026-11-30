@@ -1,22 +1,25 @@
-# Issue tracker: GitHub
+# Issue Tracker
 
-Issues and PRDs for this repo live as GitHub issues (`happywindapp/ai-native-workspace`). Use the `gh` CLI for all operations.
+Xem đường dẫn và bộ lọc tracker của dự án tại `ai-context/working/issues-open.md`. Nếu dự án dùng Azure DevOps hoặc Jira, thay các lệnh dưới bằng CLI/MCP tương ứng của dự án.
 
-## Conventions
+## Thao tác chuẩn với GitHub Issues (`gh`)
 
-- **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
-- **Read an issue**: `gh issue view <number> --comments`, filtering comments by `jq` and also fetching labels.
-- **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
-- **Comment on an issue**: `gh issue comment <number> --body "..."`
-- **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
-- **Close**: `gh issue close <number> --comment "..."`
+Chạy từ Git root của repo chứa issue hoặc truyền rõ `--repo OWNER/REPO`:
 
-Infer the repo from `git remote -v` — `gh` does this automatically when run inside a clone.
+- **Tạo issue:** `gh issue create --title "..." --body "..."`
+- **Đọc chi tiết + bình luận:** `gh issue view <number> --comments`
+- **Liệt kê issue đang mở:** `gh issue list --state open --json number,title,labels,assignees`
+- **Bình luận cập nhật:** `gh issue comment <number> --body "..."`
+- **Gắn / gỡ nhãn:** `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
+- **Đóng issue:** `gh issue close <number> --comment "..."`
 
-## When a skill says "publish to the issue tracker"
+> Lưu ý guardrail: chỉ tạo/sửa/đóng issue trên tracker ngoài khi user yêu cầu rõ trong phiên làm việc.
 
-Create a GitHub issue.
+## Bàn giao giữa các AI agent
 
-## When a skill says "fetch the relevant ticket"
+Khi kết thúc phiên hoặc chuyển giao giữa các tool (Claude Code ↔ Codex ↔ Antigravity ↔ Copilot), ghi vào issue/PR (nếu được phép) hoặc xuất thẳng trong báo cáo cuối phiên:
 
-Run `gh issue view <number> --comments`.
+- Repo và branch hoặc commit SHA hiện tại.
+- Các thay đổi đã thực hiện.
+- Lệnh kiểm tra đã chạy và kết quả (`Self-review: ...`).
+- Bước tiếp theo hoặc điểm đang chờ chốt (blocker).

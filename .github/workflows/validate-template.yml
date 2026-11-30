@@ -1,0 +1,26 @@
+name: Validate template
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scaffold:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/validate-template.ps1
+      - run: |
+          $py = Get-Command python3, python -ErrorAction SilentlyContinue | Where-Object { $_.Source -notlike '*WindowsApps*' } | Select-Object -First 1
+          if (-not $py) { throw 'Python runtime not found' }
+          & $py.Source ./scripts/sync-claude-skills.py --check
+      - run: ./scripts/test-template.ps1

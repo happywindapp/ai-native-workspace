@@ -7,6 +7,8 @@
 - [Project Context](../ai-context/project-context.md) — mục tiêu + kiến trúc high-level (đọc đầu tiên)
 - [Service Registry](services-registry.md) — danh sách service theo tier (single source, sinh từ manifest)
 - [Glossary](glossary.md) — thuật ngữ domain, viết tắt, tên riêng
+- [Tương thích AI tools](agents/tool-compatibility.md) — discovery theo môi trường và smoke test
+- [Context cho repo service](agents/service-context.md) — phân phối rule, skills và tài liệu đã chọn
 
 ## Danh mục tài liệu
 
@@ -23,5 +25,5 @@
 
 ## Quy ước
 
-- Tài liệu sống ở đây; KHÔNG nhân bản trong từng repo.
+- Tài liệu nguồn sống ở đây. Repo service có thể nhận bản snapshot của các tài liệu cần dùng.
 - Khi đổi contract / data model / pattern → cập nhật ngay file tương ứng.

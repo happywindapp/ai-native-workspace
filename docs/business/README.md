@@ -19,24 +19,13 @@ planner → researcher (parallel) → implement → code-simplifier → tester �
 
 ## 2. Skill activation
 
-- Catalog sinh bởi `~/.claude/scripts/generate_catalogs.py --skills`.
-- Agent đọc catalog → kích hoạt skill liên quan theo `description`. Script lỗi → sửa & chạy lại tới khi pass.
+Agent phát hiện skill theo thư mục của runtime và nạp workflow theo mô tả hoặc lời gọi trực tiếp. Dùng `.agents/skills/` làm nguồn và sinh bản phân phối cho Claude. Xem [ma trận tương thích](../agents/tool-compatibility.md).
 
-## 3. Memory protocol
+## 3. Memory và bàn giao
 
-**Có 2 hệ memory riêng biệt — dễ nhầm, đọc kỹ:**
+Tra `ai-context/memory/` theo service, chủ đề hoặc error string. Ghi mỗi bài học kỹ thuật vào một file ở hub theo [format memory](../../ai-context/memory/README.md). Khi phiên chỉ mở repo service, bàn giao bài học để đưa về hub.
 
-| | Global (private, ngoài repo) | Local (`ai-context/memory/`, trong repo) |
-|---|---|---|
-| Vị trí | `~/.claude/projects/<workspace>/memory/` | `ai-context/memory/*.md` (git-tracked) |
-| Ai đọc được | Chỉ AI tool đó, chỉ phiên sau của CHÍNH workspace này | Mọi AI tool (Claude/Gemini/Copilot/Codex) + người, mọi lúc |
-| Loại nội dung | `user`/`feedback`/`project`/`reference` — sở thích user, quyết định dự án, fact cần nhớ xuyên phiên | Bài học kỹ thuật kiểu "Triệu chứng → Nguyên nhân → Cách xử lý" (bug, gotcha, cấu hình dễ quên) |
-| Khi nào ghi | Tự lưu khi có thông tin durable, không hỏi trước | Tự lưu khi phát hiện lỗi/gotcha đáng nhớ, không hỏi trước |
-
-**Bắt buộc: mỗi khi ghi vào memory global, tự hỏi thêm "cái này có nên vào `ai-context/memory/`
-(hoặc thẳng vào `docs/`/`readme.md` repo liên quan) không?"** — 1 phát hiện kỹ thuật thật (bug code,
-kiến trúc, business rule) mà AI tool/người khác cần biết thì PHẢI đồng bộ vào local, không dừng ở
-memory global riêng của 1 tool. Đừng đợi user hỏi lại "sao không update memory local".
+Trạng thái task và thông tin bàn giao nằm ở issue hoặc PR. Memory riêng của tool lưu tùy chọn cá nhân. Đưa rule dự án vào `AGENTS.md`, workflow vào `.agents/skills/` và kiến thức nghiệp vụ vào `docs/`.
 
 ## 4. Orchestration protocol
 

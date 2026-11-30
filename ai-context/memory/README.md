@@ -1,31 +1,45 @@
-# AI Memory
+# AI Memory (dùng chung mọi AI tool)
 
-> Nơi AI ghi lại **bài học** để lần sau không lặp lại sai lầm.
-> Khác với memory global riêng từng AI tool (`~/.claude/projects/.../memory/` với Claude Code) — xem
-> `docs/business/README.md` mục 3 "Memory protocol" để phân biệt 2 hệ. File ở ĐÂY là bản chung, git-tracked,
-> mọi AI tool + người đều đọc được — không phải bản thay thế cho memory global.
+> Bài học dùng chung nằm trong Git để các agent đọc được theo checkout. Mỗi bài học là một file có thể tìm theo service, chủ đề, triệu chứng hoặc error string.
 
-## Cách dùng
+## Tra theo task
 
-- Mỗi bài học = 1 file `.md` ngắn, tên kebab-case mô tả vấn đề.
-  Ví dụ: `build-error-lib-x-version-mismatch.md`, `gotcha-grpc-timeout-default.md`.
-- Nội dung gợi ý: **Triệu chứng → Nguyên nhân → Cách xử lý đúng**.
-- Chỉ ghi điều DURABLE (lặp lại nhiều lần, dễ quên). Bỏ qua noise debug tạm thời.
-- **Nếu bạn (AI) vừa ghi 1 finding vào memory global của riêng mình, quay lại đây và tự hỏi: "cái này có
-  cần AI tool khác / người khác biết không?"** — nếu có, ghi thêm 1 file ở đây trong CÙNG lượt, đừng đợi
-  user phải hỏi lại.
+Tìm theo triệu chứng hoặc tên service, rồi mở bài học phù hợp và đối chiếu với mã hiện tại. Ví dụ:
+
+```shell
+rg -il 'robocopy|junction' ai-context/memory
+```
+
+Trong repo service, tìm thêm dưới `ai-context/shared/ai-context/memory/` nếu repo có bản đồng bộ. Khi bài học chỉ xuất hiện trong phiên service, đưa nó vào bàn giao để chuyển về hub.
+
+## Ranh giới
+
+- **Bài học** (Triệu chứng → Nguyên nhân → Cách xử lý) → ở đây.
+- **Rule** (luôn áp dụng) → `AGENTS.md`. **Checklist/quy trình dài** → skill trong `.agents/skills/`. **Fact kiến trúc/nghiệp vụ** → `docs/`.
+- Không ghi noise debug tạm thời, secret, giá trị môi trường thật.
+
+## Format 1 file
+
+Tên file kebab-case mô tả vấn đề, vd `gotcha-grpc-timeout-default.md`.
+
+```markdown
+---
+applies-to: all            # all | claude | codex | gemini | copilot | antigravity
+date: YYYY-MM-DD           # ngày phát hiện
+service: workspace         # key trong manifest hoặc workspace
+tags: [git, scaffold]      # từ khóa thường gặp khi tìm
+---
+# <Tiêu đề ngắn>
+
+- **Triệu chứng:** ...
+- **Nguyên nhân:** ...
+- **Cách xử lý đúng:** ...
+```
+
+Ghi một file cho mỗi bài học để các task song song có thể bổ sung độc lập. Mục lục dưới đây dành cho các bài học thường dùng.
 
 ## Mục lục
 
-- [bilingual-technique-names-in-explanations.md](bilingual-technique-names-in-explanations.md) —
-  **bắt buộc mọi AI khi giải thích:** kỹ thuật/pattern/khái niệm quan trọng ghi song ngữ `English term (thuật ngữ tiếng Việt)`; chỉ thuật ngữ then chốt, lần đầu nhắc. Bản Claude: `~/.claude/CLAUDE.md`
-
-- [code-quality-gates-self-review-checklist-design-forks.md](code-quality-gates-self-review-checklist-design-forks.md) —
-  **bắt buộc mọi AI, mọi task code:** self-review diff theo checklist trước khi báo "xong"; checklist backend/API
-  (scale/paging DB, che lỗi, không trả entity, tên = cột domain, Validate() ở request DTO + guard nil ở usecase, tách DDL/backfill, index);
-  ngã rẽ thiết kế ⇒ hỏi user; review PR theo mục D. Bản Claude: `~/.claude/rules/code-quality-gates.md`
-
-- [scaffold-robocopy-copies-skill-junctions.md](scaffold-robocopy-copies-skill-junctions.md) — robocopy cần `/XJ` khi copy template
-
-- [claude-code-plugins-auto-routing.md](claude-code-plugins-auto-routing.md) — chỉ Claude Code: plugin tự chọn theo ý định
-  (`~/.claude/rules/plugin-routing.md` + block `gen:plugin-hints` trong `CLAUDE.md`); đọc source plugin cộng đồng; hookify không global
+- [scaffold-robocopy-copies-skill-junctions.md](scaffold-robocopy-copies-skill-junctions.md) — `all` · sự cố khi sao chép layout dùng junction cũ
+- [agent-discovery-stops-at-repo-root.md](agent-discovery-stops-at-repo-root.md) — `all` · phiên mở ở repo service cần bootstrap trong checkout
+- [claude-code-plugins-auto-routing.md](claude-code-plugins-auto-routing.md) — `claude` · plugin tự chọn theo ý định; đọc source plugin cộng đồng; hookify không global
